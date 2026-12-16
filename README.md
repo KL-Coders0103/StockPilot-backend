@@ -1,264 +1,367 @@
-# StockPilot — Backend
+# StockPilot Backend
 
-> Multi-tenant SaaS backend for small and medium retailers: inventory, purchasing, POS sales, payments, subscriptions, GST/e-invoicing, loyalty, multi-currency, accounting integrations and an AI assistant.
+**A Multi-Tenant SaaS Backend for Modern Retail Management**
 
-**Product-level documentation** (overview, releases, roles, business rules, design system) is maintained in the [StockPilot documentation set](#documentation-index). This README covers the **backend repository** — setup, architecture, modules, API, and contribution workflow.
+StockPilot is a retail management platform designed to help small and medium-sized businesses manage their operations through a centralized system. The backend provides REST APIs for business management, products, inventory, purchasing, point-of-sale (POS), payments, subscriptions, analytics, and related retail workflows.
+
+Built with **Java 17, Spring Boot 4.x, and PostgreSQL**, the backend follows a layered modular monolith architecture. The design emphasizes maintainable module boundaries, secure tenant isolation, reliable transactions, and extensible integrations.
 
 ---
 
 ## Table of Contents
 
-1. Backend Overview
-2. Tech Stack
-3. Architecture
-4. Repository Structure
-5. Prerequisites
-6. Local Setup
-7. Database & Migrations
-8. Running the Application
-9. API Documentation
-10. Authentication & RBAC
-11. Modules & Endpoints
-12. Environment Variables
-13. Testing
-14. Git Workflow
-15. Documentation Index
-16. Contributing
-17. Quick Reference
+1. [Overview](#1-overview)
+2. [Core Capabilities](#2-core-capabilities)
+3. [Technology Stack](#3-technology-stack)
+4. [System Architecture](#4-system-architecture)
+5. [Project Structure](#5-project-structure)
+6. [Prerequisites](#6-prerequisites)
+7. [Getting Started](#7-getting-started)
+8. [Database Management](#8-database-management)
+9. [Running the Application](#9-running-the-application)
+10. [API Documentation](#10-api-documentation)
+11. [Authentication and Authorization](#11-authentication-and-authorization)
+12. [Backend Modules](#12-backend-modules)
+13. [Environment Configuration](#13-environment-configuration)
+14. [Testing Strategy](#14-testing-strategy)
+15. [Git Workflow](#15-git-workflow)
+16. [Documentation](#16-documentation)
+17. [Contribution Guidelines](#17-contribution-guidelines)
+18. [Definition of Done](#18-definition-of-done)
+19. [Quick Reference](#19-quick-reference)
 
 ---
 
-## 1. Backend Overview
+## 1. Overview
 
-The backend is a **Spring Boot modular monolith** that exposes a REST API for the StockPilot platform. It handles:
+StockPilot Backend is a Spring Boot application that powers the StockPilot retail management platform. It centralizes business logic, API access, tenant-aware authorization, persistence, and integrations with external providers.
 
-- Authentication and RBAC (business members + portal principals)
-- Multi-tenant data isolation (tenant context resolved server-side)
-- Business operations: branches, employees, products, categories, units
-- Inventory, batches, suppliers, purchase orders, sales, payments
-- Subscriptions, billing, GST/e-invoicing, currency, accounting integrations
-- Loyalty, notifications, analytics, audit logs
-- AI assistant (tenant-scoped, tool-call allow-listed)
+### Key Objectives
 
-**Architecture:** Layered modular monolith — all modules run in one Spring Boot deployment with clear package boundaries. Do not split into microservices.
+- Provide a centralized backend for retail business operations.
+- Support multiple businesses with server-enforced tenant isolation.
+- Implement secure authentication and role-based access control.
+- Maintain reliable inventory and financial transactions.
+- Provide consistent REST API contracts for frontend applications.
+- Support external integrations through adapter interfaces.
+- Keep business modules independently organized within one deployable application.
 
-**For product overview, target customers, release scope, user roles, business rules and design system**, see the product-level README and documentation index in section 15.
+### Architecture Approach
 
----
+StockPilot uses a **layered modular monolith**. All backend modules run in one Spring Boot deployment while maintaining clear business responsibilities and package boundaries.
 
-## 2. Tech Stack
-
-| Layer | Technology | Purpose |
-| --- | --- | --- |
-| Language | Java 17 | Backend runtime |
-| Framework | Spring Boot 4.x | REST API, security, validation, scheduling |
-| Security | Spring Security + JWT | Authentication and authorization |
-| Persistence | Hibernate / Spring Data JPA | ORM and repository access |
-| Database | PostgreSQL 15+ | Relational source of truth |
-| Migrations | Flyway | Versioned schema changes |
-| API Docs | OpenAPI / Swagger | Contract documentation |
-| Build | Maven | Dependency management and build |
-| Containers | Docker | Reproducible deployment |
-| Cache | Redis (optional) | Justified high-value cache use cases |
-| File Storage | S3-compatible object storage | Product images, supplier invoices |
-| Secrets | Secrets store (Vault / AWS Secrets Manager) | Provider credentials |
-| Testing | JUnit 5, Mockito, Spring Boot Test, Testcontainers | Unit and integration tests |
-
-**External providers** (all behind adapter interfaces):
-
-| Integration | Adapter Interface | Default Provider(s) |
-| --- | --- | --- |
-| Payments | PaymentGatewayAdapter | Razorpay, Stripe |
-| Accounting | AccountingProviderAdapter | TBD |
-| GST / E-invoice | GstEInvoiceAdapter | GSTN / IRP |
-| FX rates | FxRateProvider | TBD |
-| AI model | AiChatProvider | TBD |
-| Email | EmailProvider | TBD |
-
-Exact dependency versions are pinned in `pom.xml` and recorded in `TECH_STACK.md`.
+Microservices are not part of the current architecture strategy.
 
 ---
 
-## 3. Architecture
+## 2. Core Capabilities
 
-StockPilot uses a **layered modular monolith** — all backend modules run in one Spring Boot deployment while retaining clear business responsibilities and package boundaries.
+The overall product scope includes the following domains. Implementation status is listed separately in [Backend Modules](#12-backend-modules).
+
+- **Authentication:** Registration, login, JWT, token refresh, logout, and password recovery.
+- **Business Management:** Business profiles, branches, and employee management.
+- **Access Control:** Role-based permissions and tenant isolation.
+- **Product Management:** Products, categories, units, search, and barcode lookup.
+- **Inventory:** Stock management, batches, stock movements, and adjustments.
+- **Purchasing:** Suppliers, purchase orders, goods receiving, and purchase returns.
+- **Sales and POS:** Sales transactions, billing, returns, and payments.
+- **Customer Management:** Customer profiles, loyalty, and customer portals.
+- **Financial Management:** Expenses, payment processing, and billing.
+- **Subscriptions:** Subscription plans and recurring billing.
+- **Tax Management:** GST and e-invoicing integrations.
+- **Analytics:** Business reports and operational insights.
+- **Notifications:** Business notifications and communication.
+- **Audit:** Activity tracking and audit logs.
+- **AI Assistant:** Tenant-scoped assistance with allow-listed tools.
+- **Integrations:** Payment gateways, accounting, email, and currency providers.
+
+---
+
+## 3. Technology Stack
+
+### Backend Technologies
+
+- **Language:** Java 17
+- **Framework:** Spring Boot 4.x
+- **Security:** Spring Security and JWT
+- **ORM:** Hibernate
+- **Data Access:** Spring Data JPA
+- **Database:** PostgreSQL 15+
+- **Database Migrations:** Flyway
+- **API Documentation:** OpenAPI and Swagger
+- **Build Tool:** Maven 3.9+
+- **Containerization:** Docker
+- **Caching:** Redis (optional)
+- **File Storage:** S3-compatible object storage
+- **Testing:** JUnit 5, Mockito, Spring Boot Test, and Testcontainers
+
+Exact dependency versions are maintained in `pom.xml` and documented in `TECH_STACK.md`.
+
+### External Integrations
+
+External providers must be accessed through adapter interfaces so provider-specific code remains separate from business logic.
+
+- **Payments:** `PaymentGatewayAdapter` — Razorpay and Stripe.
+- **Accounting:** `AccountingProviderAdapter` — provider to be determined.
+- **GST / E-Invoicing:** `GstEInvoiceAdapter` — GSTN / IRP.
+- **Currency Exchange:** `FxRateProvider` — provider to be determined.
+- **AI Services:** `AiChatProvider` — provider to be determined.
+- **Email:** `EmailProvider` — provider to be determined.
+
+---
+
+## 4. System Architecture
+
+StockPilot follows a layered architecture with modular business domains.
 
 ### High-Level Architecture
 
-Clients (React SPA — role-aware portals)
-        |
-        v
-Spring Boot REST API
-        |
-        +-- Security (JWT / RBAC / Tenant & Portal Context)
-        +-- Domain Modules
-        +-- Provider Adapters
-        |
-        v
-PostgreSQL  |  Redis (optional)  |  S3-compatible storage  |  Scheduler/Worker
-        |
-        v
-External Providers (Payment, GST, Accounting, AI, FX, Email)
+The following diagram uses plain text so it remains readable in Markdown preview tools that do not support Mermaid.
 
-### Layer Responsibilities
+```text
++--------------------------------------------------+
+|             Frontend Applications                |
+|                  React SPA                       |
++-------------------------+------------------------+
+                          |
+                          v
++--------------------------------------------------+
+|              Spring Boot REST API                |
++--------------------------------------------------+
+                          |
+                          v
++--------------------------------------------------+
+| Security Layer                                   |
+| JWT | RBAC | Tenant Context | Portal Context     |
++--------------------------------------------------+
+                          |
+                          v
++--------------------------------------------------+
+|             Business Domain Modules              |
+| Auth | Business | Product | Inventory | Sales    |
+| Purchase | Payment | Customer | Analytics | AI   |
++--------------------------------------------------+
+             |                         |
+             v                         v
++-------------------------+  +----------------------+
+| Application Services   |  | Provider Adapters    |
++------------+------------+  +----------+-----------+
+             |                          |
+             v                          v
++-------------------------+  +----------------------+
+| Repositories            |  | Payment / GST        |
++------------+------------+  | Accounting / AI      |
+             |               | Email / FX           |
+             v               +----------------------+
++-------------------------+
+| PostgreSQL              |
++-------------------------+
 
-| Layer | Responsibility |
-| --- | --- |
-| Controller | HTTP concerns and request/response mapping |
-| Security | Authentication, authorization, tenant and portal context |
-| Validation | Request and business input validation |
-| Application Service | Use-case orchestration and transaction boundaries |
-| Domain | Business rules and state transitions |
-| Adapter | Provider integration behind interfaces |
-| Repository | Database access |
-| Database | Persistent relational records and constraints |
+Additional infrastructure:
+- Redis (optional cache)
+- S3-compatible object storage
+- Scheduler / background workers
+```
+
+### Architectural Layers
+
+- **Controller:** Handles HTTP requests, responses, and request mapping.
+- **Security:** Handles authentication, authorization, and tenant or portal context.
+- **Validation:** Validates request data and business inputs.
+- **Application Service:** Orchestrates use cases and transaction boundaries.
+- **Domain:** Contains business rules and state transitions.
+- **Repository:** Encapsulates database access.
+- **Adapter:** Integrates external providers through defined interfaces.
+- **Database:** Stores persistent relational records and constraints.
 
 ### Module Dependency Rules
 
-- Purchase and Sales call the Inventory module's public application service.
-- Purchase/Sales must not independently update inventory tables.
-- Sales calls Loyalty and Tax through their public application services within the same transaction.
-- Sales and Billing call Payment through its public application service; Payment never calls Sales or Billing.
-- Payment, Tax, Accounting and AI integrations depend on adapter interfaces, not on provider code.
-- Shared security, audit and error handling belong in common infrastructure.
-- Avoid cross-module repository access.
-- Portal modules (supplierportal, customerportal) call the owning business modules' public services, not their repositories.
+1. Purchase and Sales must use the Inventory module's public application services.
+2. Purchase and Sales must not independently update inventory tables.
+3. Sales must interact with Loyalty and Tax through their public application services.
+4. Sales and Billing must access Payment through its public application service.
+5. Payment must never depend on Sales or Billing.
+6. External integrations must depend on adapter interfaces, not provider-specific implementations.
+7. Shared security, audit, and error handling belong in common infrastructure.
+8. Modules must not directly access repositories belonging to other modules.
+9. Supplier and Customer Portal modules must call owning business modules through their public application services.
 
 ---
 
-## 4. Repository Structure
+## 5. Project Structure
 
+```text
 stockpilot-backend/
-├── src/
-│   ├── main/
-│   │   ├── java/com/stockpilot/
-│   │   │   ├── StockPilotApplication.java
-│   │   │   ├── config/
-│   │   │   ├── common/
-│   │   │   │   ├── exception/
-│   │   │   │   ├── response/
-│   │   │   │   ├── pagination/
-│   │   │   │   ├── security/
-│   │   │   │   └── controller/
-│   │   │   ├── auth/
-│   │   │   ├── user/
-│   │   │   ├── business/
-│   │   │   ├── branch/
-│   │   │   ├── employee/
-│   │   │   ├── product/
-│   │   │   ├── category/
-│   │   │   ├── unit/
-│   │   │   ├── supplier/
-│   │   │   ├── inventory/
-│   │   │   ├── batch/
-│   │   │   ├── purchase/
-│   │   │   ├── sales/
-│   │   │   ├── payment/
-│   │   │   ├── customer/
-│   │   │   ├── loyalty/
-│   │   │   ├── expense/
-│   │   │   ├── tax/
-│   │   │   ├── currency/
-│   │   │   ├── notification/
-│   │   │   ├── analytics/
-│   │   │   ├── audit/
-│   │   │   ├── subscription/
-│   │   │   ├── billing/
-│   │   │   ├── accounting/
-│   │   │   ├── ai/
-│   │   │   ├── supplierportal/
-│   │   │   └── customerportal/
-│   │   └── resources/
-│   │       ├── application.yml
-│   │       ├── application-dev.yml
-│   │       ├── application-prod.yml
-│   │       └── db/migration/
-│   └── test/
-├── pom.xml
-├── Dockerfile
-├── .gitignore
-├── .env.example
-└── README.md
+|
++-- src/
+|   +-- main/
+|   |   +-- java/com/stockpilot/
+|   |   |   +-- StockPilotApplication.java
+|   |   |   +-- config/
+|   |   |   +-- common/
+|   |   |   |   +-- exception/
+|   |   |   |   +-- response/
+|   |   |   |   +-- pagination/
+|   |   |   |   +-- security/
+|   |   |   |   +-- controller/
+|   |   |   +-- auth/
+|   |   |   +-- user/
+|   |   |   +-- business/
+|   |   |   +-- branch/
+|   |   |   +-- employee/
+|   |   |   +-- product/
+|   |   |   +-- category/
+|   |   |   +-- unit/
+|   |   |   +-- supplier/
+|   |   |   +-- inventory/
+|   |   |   +-- batch/
+|   |   |   +-- purchase/
+|   |   |   +-- sales/
+|   |   |   +-- payment/
+|   |   |   +-- customer/
+|   |   |   +-- loyalty/
+|   |   |   +-- expense/
+|   |   |   +-- tax/
+|   |   |   +-- currency/
+|   |   |   +-- notification/
+|   |   |   +-- analytics/
+|   |   |   +-- audit/
+|   |   |   +-- subscription/
+|   |   |   +-- billing/
+|   |   |   +-- accounting/
+|   |   |   +-- ai/
+|   |   |   +-- supplierportal/
+|   |   |   +-- customerportal/
+|   |   |
+|   |   +-- resources/
+|   |       +-- application.yml
+|   |       +-- application-dev.yml
+|   |       +-- application-prod.yml
+|   |       +-- db/migration/
+|   |
+|   +-- test/
+|
++-- pom.xml
++-- Dockerfile
++-- .gitignore
++-- .env.example
++-- README.md
+```
 
 ### Standard Backend Feature Structure
 
+Each feature should follow a consistent package structure.
+
+```text
 product/
-├── controller/
-├── service/
-├── repository/
-├── entity/
-├── dto/
-│   ├── request/
-│   └── response/
-├── mapper/
-├── enums/
-└── exception/
++-- controller/
++-- service/
++-- repository/
++-- entity/
++-- dto/
+|   +-- request/
+|   +-- response/
++-- mapper/
++-- enums/
++-- exception/
+```
+
+### Development Standards
 
 - Controllers handle HTTP concerns only.
 - Services contain business logic and transaction boundaries.
-- Repositories encapsulate database access.
-- DTOs are separate from JPA entities.
-- Use constructor injection.
+- Repositories encapsulate database operations.
+- DTOs remain separate from JPA entities.
+- Use constructor-based dependency injection.
 - Avoid cross-module repository access; call public application services instead.
-- Flyway is the schema-change source of truth.
-- External providers are isolated in adapter packages (e.g. payment/adapter/razorpay, payment/adapter/stripe, accounting/adapter/*, ai/adapter/*) behind interfaces.
+- Flyway is the source of truth for schema changes.
+- External providers are isolated behind adapter interfaces.
 
 ---
 
-## 5. Prerequisites
+## 6. Prerequisites
 
-| Tool | Version | Purpose |
-| --- | --- | --- |
-| Java JDK | 17 | Runtime and compilation |
-| Maven | 3.9+ | Build and dependency management |
-| PostgreSQL | 15+ | Database |
-| Git | Latest | Version control |
-| Eclipse IDE | Latest (Enterprise Java) | Development IDE |
-| Lombok | Latest | Boilerplate reduction (Eclipse plugin) |
+Install the following tools before starting development.
 
-Verify installation:
+- **Java JDK:** 17
+- **Apache Maven:** 3.9 or later
+- **PostgreSQL:** 15 or later
+- **Git:** Latest stable version
+- **Eclipse IDE:** Enterprise Java edition (or another compatible Java IDE)
+- **Lombok:** Latest version compatible with the project and IDE
 
-java -version          # Java 17+
-mvn -version           # Maven 3.9+
-psql --version         # PostgreSQL 15+
+### Verify Installation
+
+Run these commands in a terminal:
+
+```bash
+java -version
+mvn -version
+psql --version
 git --version
+```
 
 ---
 
-## 6. Local Setup
+## 7. Getting Started
 
-### 6.1 Clone the repository
+Follow these steps to configure and run the backend locally.
 
-git clone https://github.com/<your-org>/stockpilot-backend.git
+### Step 1: Clone the Repository
+
+```bash
+git clone https://github.com/KL-Coders0103/stockpilot-backend.git
 cd stockpilot-backend
+```
 
-### 6.2 Create the database
+### Step 2: Create the PostgreSQL Database
 
+Using PostgreSQL:
+
+```bash
 psql -U postgres -c "CREATE DATABASE stockpilot_db;"
+```
 
-Or with Docker:
+Alternatively, start PostgreSQL using Docker:
 
-docker run --name sp-pg -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=stockpilot_db -p 5432:5432 -d postgres:16
+```bash
+docker run --name sp-pg \
+  -e POSTGRES_PASSWORD=postgres \
+  -e POSTGRES_DB=stockpilot_db \
+  -p 5432:5432 \
+  -d postgres:16
+```
 
-### 6.3 Configure application.yml
+### Step 3: Configure Application Properties
 
-Path: src/main/resources/application.yml
+Open:
 
+```text
+src/main/resources/application.yml
+```
+
+Configure the local database connection and application settings. The following is an example based on the current configuration conventions:
+
+```yaml
 spring:
   application:
     name: stockpilot-backend
+
   datasource:
     url: jdbc:postgresql://localhost:5432/stockpilot_db
     username: postgres
     password: <your-postgres-password>
+
   jpa:
     hibernate:
       ddl-auto: update
     open-in-view: false
     show-sql: true
+
   flyway:
     enabled: true
     locations: classpath:db/migration
+
   jackson:
     default-property-inclusion: non_null
 
@@ -267,111 +370,155 @@ server:
 
 app:
   jwt:
-    secret: change-this-to-a-very-long-random-256-bit-secret-key-for-dev-only
+    secret: <your-long-random-development-secret>
     access-expiry: 900000
     refresh-expiry: 604800000
     portal-expiry: 86400000
     issuer: stockpilot
     business-audience: stockpilot-business
     portal-audience: stockpilot-portal
+```
 
-Note: password apna PostgreSQL password daalo. Har developer ka apna local application.yml hota hai (Git mein commit nahi hota).
+**Configuration notes:**
 
-### 6.4 Install Lombok (Eclipse)
+- Replace the database password with your local PostgreSQL password.
+- Use a sufficiently long, randomly generated JWT secret.
+- Never commit real credentials or secrets to Git.
+- Each developer should use their own local configuration.
+- Verify the actual Spring configuration and environment-variable mapping before relying on a `.env` file; Spring Boot does not automatically load every `.env` file by default.
+- When Flyway owns schema changes, use a deliberate Hibernate schema-validation strategy. Review `ddl-auto` settings before production deployment.
 
-1. Download lombok.jar from projectlombok.org/download
-2. Run in CMD: java -jar lombok.jar
-3. Click Specify location -> select your Eclipse's eclipse.ini
-4. Click Install / Update -> restart Eclipse
+### Step 4: Import the Project into Eclipse
 
-### 6.5 Import project in Eclipse
+1. Open Eclipse.
+2. Navigate to **File > Import**.
+3. Select **Maven > Existing Maven Projects**.
+4. Choose the `stockpilot-backend` directory.
+5. Click **Finish** and wait for Maven dependencies to download.
+6. Right-click the project and select **Maven > Update Project**.
+7. Select **Force Update of Snapshots/Releases** if required.
+8. Click **OK**.
 
-1. Eclipse -> File -> Import -> Maven -> Existing Maven Projects
-2. Select the stockpilot-backend folder (where pom.xml is)
-3. Finish -> wait for Maven dependencies to download
-4. Right-click project -> Maven -> Update Project (Alt+F5) -> check "Force Update" -> OK
+### Step 5: Configure Lombok in Eclipse
 
-### 6.6 Enable annotation processing (Eclipse)
+1. Download Lombok from https://projectlombok.org/download.
+2. Run the downloaded JAR:
 
-1. Window -> Preferences -> Java -> Compiler -> Annotation Processing
-2. Check Enable annotation processing
-3. Check Obtain processors from project classpath
-4. Apply & Close
+```bash
+java -jar lombok.jar
+```
+
+3. Select your Eclipse installation or its `eclipse.ini` file.
+4. Install or update Lombok.
+5. Restart Eclipse.
+
+### Step 6: Enable Annotation Processing
+
+In Eclipse, navigate to:
+
+```text
+Window
+  > Preferences
+  > Java
+  > Compiler
+  > Annotation Processing
+```
+
+Enable the following options:
+
+- Enable annotation processing.
+- Obtain processors from project classpath.
+
+Click **Apply and Close**.
 
 ---
 
-## 7. Database & Migrations
+## 8. Database Management
 
-Flyway is the schema-change source of truth. Migrations live in:
+StockPilot uses PostgreSQL as its primary relational database. **Flyway is the source of truth for database schema changes.**
 
+### Migration Directory
+
+```text
 src/main/resources/db/migration/
+```
 
-### Migration files
+### Current Migration Plan
 
-| Version | File | Purpose |
-| --- | --- | --- |
-| V1 | V1__auth_and_rbac.sql | users, businesses, business_members, refresh_tokens, portal users |
-| V2 | V2__password_reset_tokens.sql | password_reset_tokens |
-| V3 | V3__branches.sql | branches |
-| V4 | V4__employees.sql | employee_branches |
-| V5 | V5__products_categories_units.sql | categories, units, products |
-| V6+ | (upcoming) | inventory, batches, suppliers, purchases, sales, payments, etc. |
+- **V1 — `V1__auth_and_rbac.sql`:** Users, businesses, business memberships, refresh tokens, and portal users.
+- **V2 — `V2__password_reset_tokens.sql`:** Password reset tokens.
+- **V3 — `V3__branches.sql`:** Branches.
+- **V4 — `V4__employees.sql`:** Employee branch assignments.
+- **V5 — `V5__products_categories_units.sql`:** Categories, units, and products.
+- **V6 and later — Upcoming:** Inventory, batches, suppliers, purchases, sales, payments, and other domains.
 
-### Migration rules
+### Migration Guidelines
 
-- Never edit an already-applied migration — add a forward migration.
-- Test migrations from an empty database and from the previous release.
-- Include indexes, constraints, foreign keys and tenant-scope checks in migrations.
-- Production migration must be reviewed and backed up before deployment.
+1. Never modify an already-applied migration.
+2. Create a new migration for every schema change.
+3. Test migrations against an empty database and the previous release schema.
+4. Include appropriate indexes, foreign keys, and constraints.
+5. Enforce tenant-level data isolation through application and database-level checks where applicable.
+6. Review and back up production databases before applying migrations.
 
-Flyway runs automatically on application startup.
+Flyway is configured to execute migrations during application startup.
 
 ---
 
-## 8. Running the Application
+## 9. Running the Application
 
-### From Eclipse
+### Option A: Run Using Eclipse
 
-1. Open StockPilotBackendApplication.java
-2. Right-click -> Run As -> Spring Boot App (or Java Application)
-3. Console should show:
-   Flyway Community Edition ... Migrating schema "public" to version "5 - products categories units"
-   Successfully applied 5 migrations to schema "public"
-   Tomcat started on port 8080
-   Started StockPilotBackendApplication
+1. Open `StockPilotApplication.java`.
+2. Right-click the class.
+3. Select **Run As > Spring Boot App** (or the appropriate Java application launch option).
+4. Wait for Spring Boot initialization.
 
-### From terminal
+The console should show successful application startup and the configured server port. Flyway should also report the migrations it applies or validates.
 
+### Option B: Run Using Maven
+
+```bash
 mvn clean spring-boot:run
+```
 
-### Verify startup
+### Verify the Application
 
-- Backend: http://localhost:8080
-- Swagger UI: http://localhost:8080/swagger-ui/index.html
+Once the application starts, use these local addresses:
+
+- **Backend:** http://localhost:8080
+- **Swagger UI:** http://localhost:8080/swagger-ui/index.html
+- **OpenAPI JSON:** http://localhost:8080/v3/api-docs
 
 ---
 
-## 9. API Documentation
+## 10. API Documentation
 
-Swagger/OpenAPI is the API source of truth for frontend/backend integration.
+StockPilot uses OpenAPI and Swagger for API documentation and frontend/backend integration.
 
-- Swagger UI: http://localhost:8080/swagger-ui/index.html
-- OpenAPI JSON: http://localhost:8080/v3/api-docs
+### API Documentation URLs
 
-Keep DTO validation, OpenAPI schemas and actual endpoint behavior synchronized. Do not invent endpoints in frontend code without adding them to the contract.
+- **Swagger UI:** http://localhost:8080/swagger-ui/index.html
+- **OpenAPI Specification:** http://localhost:8080/v3/api-docs
 
-### Response envelope
+The API specification is the contract between frontend and backend applications. Endpoint definitions, DTO validation rules, and actual API behavior must remain synchronized.
 
-All endpoints return a consistent envelope:
+### Standard Success Response
 
+```json
 {
   "success": true,
   "message": "Product created successfully",
-  "data": { ... }
+  "data": {
+    "id": "product-uuid",
+    "name": "Sample Product"
+  }
 }
+```
 
-List responses include pagination metadata:
+### Standard Paginated Response
 
+```json
 {
   "success": true,
   "message": "Products retrieved successfully",
@@ -383,9 +530,11 @@ List responses include pagination metadata:
     "totalPages": 0
   }
 }
+```
 
-### Error envelope
+### Standard Error Response
 
+```json
 {
   "success": false,
   "code": "VALIDATION_ERROR",
@@ -394,394 +543,535 @@ List responses include pagination metadata:
     "email": "must be a well-formed email address"
   }
 }
+```
 
-### HTTP status codes
+### HTTP Status Codes
 
-| Code | Meaning |
-| --- | --- |
-| 200 | Successful request |
-| 201 | Resource created |
-| 204 | Successful request without body |
-| 400 | Validation error |
-| 401 | Unauthorized |
-| 402 | Payment required |
-| 403 | Forbidden |
-| 404 | Resource not found |
-| 409 | Business conflict |
-| 422 | Invalid business operation |
-| 429 | Rate limit exceeded |
-| 500 | Internal server error |
+- **200 — OK:** Request successful.
+- **201 — Created:** Resource created.
+- **204 — No Content:** Successful request without a response body.
+- **400 — Bad Request:** Validation error.
+- **401 — Unauthorized:** Authentication is required or invalid.
+- **402 — Payment Required:** Payment-related requirement.
+- **403 — Forbidden:** Authenticated user does not have permission.
+- **404 — Not Found:** Resource not found.
+- **409 — Conflict:** Business or resource conflict.
+- **422 — Unprocessable Entity:** Invalid business operation.
+- **429 — Too Many Requests:** Rate limit exceeded.
+- **500 — Internal Server Error:** Unexpected server error.
 
 ### Idempotency
 
-Retryable operations accept Idempotency-Key: <uuid> on the request. Required on: POST /sales, POST /sales/{id}/payments, POST /payments/gateway/initiate, POST /purchase-orders/{id}/receive, POST /purchase-returns, POST /subscriptions/{id}/charge, and all accounting export endpoints.
+Retryable operations must support the `Idempotency-Key` request header. The header is required for the following operations:
 
-### Webhook endpoints
+- `POST /sales`
+- `POST /sales/{id}/payments`
+- `POST /payments/gateway/initiate`
+- `POST /purchase-orders/{id}/receive`
+- `POST /purchase-returns`
+- `POST /subscriptions/{id}/charge`
+- All accounting export endpoints.
 
-Provider callback endpoints (POST /payments/webhooks/{provider}, POST /gst/e-invoice/webhook, POST /accounting/webhook) do not use the standard envelope; they verify provider signatures and return 200 OK on successful processing, otherwise a retryable error.
+### Webhook Handling
+
+Provider callback endpoints include:
+
+- `POST /payments/webhooks/{provider}`
+- `POST /gst/e-invoice/webhook`
+- `POST /accounting/webhook`
+
+Webhook handlers must verify provider signatures, reject invalid signatures, handle duplicate events safely, support provider retry mechanisms, and prevent duplicate financial transactions.
+
+Webhook responses follow provider-specific requirements and do not use the standard API response envelope.
 
 ---
 
-## 10. Authentication & RBAC
+## 11. Authentication and Authorization
 
-### Authentication flow
+StockPilot implements JWT-based authentication with role-based access control and multi-tenant authorization.
 
-1. POST /api/v1/auth/register — register business owner
-2. POST /api/v1/auth/login — login, returns accessToken + refreshToken
-3. POST /api/v1/auth/refresh — get new access token
-4. POST /api/v1/auth/logout — revoke refresh token
-5. POST /api/v1/auth/forgot-password — request password reset
-6. POST /api/v1/auth/reset-password — reset password
+### Authentication Endpoints
 
-### JWT token structure
+- `POST /api/v1/auth/register` — Register a business owner.
+- `POST /api/v1/auth/login` — Authenticate a user.
+- `POST /api/v1/auth/refresh` — Refresh an access token.
+- `POST /api/v1/auth/logout` — Revoke a refresh token.
+- `POST /api/v1/auth/forgot-password` — Request password reset.
+- `POST /api/v1/auth/reset-password` — Reset a password.
 
-Business member token:
+### JWT Token Structure
+
+**Business Member Token**
+
+```json
 {
   "sub": "userId",
-  "businessId": "uuid",
+  "businessId": "business-uuid",
   "role": "OWNER",
   "type": "BUSINESS_MEMBER",
   "aud": "stockpilot-business"
 }
+```
 
-Portal principal token:
+**Portal Principal Token**
+
+```json
 {
   "sub": "portalUserId",
-  "businessId": "uuid",
-  "supplierId": "uuid" (or customerId),
-  "type": "SUPPLIER_PORTAL" (or "CUSTOMER_PORTAL"),
+  "businessId": "business-uuid",
+  "supplierId": "supplier-uuid",
+  "type": "SUPPLIER_PORTAL",
   "aud": "stockpilot-portal"
 }
+```
 
-### Roles
+For customer portal authentication, the supplier identity is replaced with the customer identity.
 
-| Role | Scope | Description |
-| --- | --- | --- |
-| SUPER_ADMIN | Platform | Platform businesses, plans, billing, support |
-| OWNER | Business | Full business operations |
-| MANAGER | Business | Branch operations, purchasing, reports |
-| INVENTORY_STAFF | Business | Stock receiving, counts, batches |
-| CASHIER | Business | POS billing, sales history, returns |
-| SUPPLIER_PORTAL | Portal | Assigned POs, invoice upload |
-| CUSTOMER_PORTAL | Portal | Own orders, invoices, loyalty |
+### Supported Roles
 
-### RBAC rules
+- **SUPER_ADMIN — Platform:** Platform businesses, plans, billing, and support.
+- **OWNER — Business:** Full business operations.
+- **MANAGER — Business:** Branch operations, purchasing, and reports.
+- **INVENTORY_STAFF — Business:** Stock receiving, counts, and batches.
+- **CASHIER — Business:** POS billing, sales history, and returns.
+- **SUPPLIER_PORTAL — Portal:** Assigned purchase orders and invoice uploads.
+- **CUSTOMER_PORTAL — Portal:** Own orders, invoices, and loyalty information.
 
-- Backend permission checks for every protected operation — never rely on UI hiding.
-- Tenant context resolved server-side from authenticated membership.
-- Never trust business_id supplied by browser as proof of access.
-- Portal principals are scoped to (business_id, supplier_id) or (business_id, customer_id).
-- Portal tokens cannot be used on business-member endpoints and vice versa.
-- A cashier cannot access owner-only employee administration or reports.
-- User cannot change their own role through request tampering.
+### Security Rules
 
-### Seed test users (dev only)
+- Every protected endpoint must enforce backend permission checks. Never rely on UI visibility alone.
+- Tenant context must be resolved server-side from authenticated membership.
+- Never trust a browser-provided `business_id` as proof of access.
+- Supplier portal access must be restricted to the assigned supplier and business.
+- Customer portal access must be restricted to the authenticated customer and business.
+- Portal tokens must not access business-member endpoints, and vice versa.
+- Cashiers must not access owner-only employee administration or reports.
+- Users must not be able to change their own roles through request manipulation.
 
-After registering an owner and getting a businessId:
+### Development Test Users
 
+The following development-only seed endpoints are documented for local testing:
+
+```http
 POST /api/v1/dev/seed-users
-Body: { "businessId": "<businessId>" }
+```
 
+Example request body:
+
+```json
+{
+  "businessId": "<businessId>"
+}
+```
+
+```http
 POST /api/v1/dev/seed-portal-users
-Body: { "businessId": "<businessId>" }
+```
 
-Default password: password123 (for all seeded users)
+Example request body:
 
----
+```json
+{
+  "businessId": "<businessId>"
+}
+```
 
-## 11. Modules & Endpoints
+Default development password documented for seeded users:
 
-### Completed modules
+```text
+password123
+```
 
-| Module | Status | Key Endpoints |
-| --- | --- | --- |
-| Auth | Done | POST /auth/register, POST /auth/login, POST /auth/refresh, POST /auth/logout, POST /auth/forgot-password, POST /auth/reset-password |
-| Business | Done | GET /businesses/current, PATCH /businesses/{id} |
-| Branch | Done | GET /branches, POST /branches, PATCH /branches/{id}, PATCH /branches/{id}/status |
-| Employee | Done | GET /employees, POST /employees, PATCH /employees/{id}, PATCH /employees/{id}/role, PATCH /employees/{id}/status |
-| Portal Auth | Done | POST /supplier-portal/auth/login, POST /customer-portal/auth/login |
-| Category | Done | GET /categories, POST /categories, PATCH /categories/{id} |
-| Unit | Done | GET /units, POST /units, PATCH /units/{id} |
-| Product | Done | GET /products, GET /products/{id}, POST /products, PATCH /products/{id}, DELETE /products/{id}, GET /products/search, GET /products/barcode/{code} |
-
-### Upcoming modules
-
-| Module | Migration | Priority | Release |
-| --- | --- | --- | --- |
-| Inventory + StockMovement | V6 | P0 | R1 |
-| Batch | V6 | P1 | R2 |
-| Stock Count | V7 | P1 | R2 |
-| Damaged Stock | V7 | P2 | R2 |
-| Stock Transfer | V8 | P2 | R2 |
-| Supplier | V8 | P1 | R1 |
-| Purchase Order + Goods Receipt | V9 | P1 | R1 |
-| Purchase Return | V9 | P2 | R2 |
-| Sales + SaleItem + Payment | V10 | P0 | R1 |
-| Sales Return | V11 | P2 | R2 |
-| Customer | V12 | P1 | R1 |
-| Loyalty | V12 | P2 | R2 |
-| Payment (Gateway) | V13 | P1 | R2 |
-| Expense | V14 | P1 | R1 |
-| Notification | V14 | P1 | R1 |
-| Analytics | V15 | P1 | R2 |
-| Audit | V15 | P1 | R1 |
-| Subscription + Billing | V16 | P2 | R3 |
-| Tax/GST | V17 | P2 | R3 |
-| Currency | V17 | P2 | R3 |
-| Accounting | V18 | P2 | R3 |
-| AI Assistant | V18 | P2 | R3 |
-
-### Complete endpoint catalogue
-
-See API_SPECIFICATION.md for the full endpoint catalogue (~150 endpoints) with request/response conventions, idempotency, and webhook semantics.
+> Seed endpoints and default credentials must never be exposed in production. Disable or protect development-only endpoints in production configurations.
 
 ---
 
-## 12. Environment Variables
+## 12. Backend Modules
 
-Copy .env.example to .env and fill in your local values:
+StockPilot backend functionality is organized into independent business modules.
 
+### 12.1 Implemented Modules
+
+The following modules are marked as completed in the current implementation plan:
+
+- **Authentication — Completed:** Registration, login, refresh, logout, and password recovery.
+- **Business — Completed:** Business profile management.
+- **Branch — Completed:** Branch CRUD and status management.
+- **Employee — Completed:** Employee CRUD, role management, and status management.
+- **Portal Authentication — Completed:** Supplier and customer portal login.
+- **Category — Completed:** Category CRUD.
+- **Unit — Completed:** Unit management.
+- **Product — Completed:** Product CRUD, search, and barcode lookup.
+
+### 12.2 Upcoming Modules
+
+The following modules are planned. Their status should be updated as implementation progresses.
+
+- **Inventory and Stock Movement:** Migration V6 | Priority P0 | Release R1.
+- **Batch:** Migration V6 | Priority P1 | Release R2.
+- **Stock Count:** Migration V7 | Priority P1 | Release R2.
+- **Damaged Stock:** Migration V7 | Priority P2 | Release R2.
+- **Stock Transfer:** Migration V8 | Priority P2 | Release R2.
+- **Supplier:** Migration V8 | Priority P1 | Release R1.
+- **Purchase Order and Goods Receipt:** Migration V9 | Priority P1 | Release R1.
+- **Purchase Return:** Migration V9 | Priority P2 | Release R2.
+- **Sales and Sale Items:** Migration V10 | Priority P0 | Release R1.
+- **Sales Return:** Migration V11 | Priority P2 | Release R2.
+- **Customer:** Migration V12 | Priority P1 | Release R1.
+- **Loyalty:** Migration V12 | Priority P2 | Release R2.
+- **Payment Gateway:** Migration V13 | Priority P1 | Release R2.
+- **Expense:** Migration V14 | Priority P1 | Release R1.
+- **Notification:** Migration V14 | Priority P1 | Release R1.
+- **Analytics:** Migration V15 | Priority P1 | Release R2.
+- **Audit:** Migration V15 | Priority P1 | Release R1.
+- **Subscription and Billing:** Migration V16 | Priority P2 | Release R3.
+- **Tax / GST:** Migration V17 | Priority P2 | Release R3.
+- **Currency:** Migration V17 | Priority P2 | Release R3.
+- **Accounting:** Migration V18 | Priority P2 | Release R3.
+- **AI Assistant:** Migration V18 | Priority P2 | Release R3.
+
+### Priority Classification
+
+- **P0:** Critical functionality.
+- **P1:** High-priority functionality.
+- **P2:** Secondary functionality.
+
+### Complete API Catalogue
+
+For the complete endpoint catalogue, request structures, response formats, idempotency requirements, and webhook specifications, refer to `API_SPECIFICATION.md`.
+
+---
+
+## 13. Environment Configuration
+
+Environment-specific configuration must remain separate from source code.
+
+### Environment File Template
+
+The repository includes an `.env.example` template. Copy it when needed:
+
+```bash
 cp .env.example .env
+```
 
-### .env.example
+Example variables:
 
+```env
 DB_HOST=localhost
 DB_PORT=5432
 DB_NAME=stockpilot_db
 DB_USER=postgres
 DB_PASSWORD=your_password_here
-JWT_SECRET=your_256_bit_secret_here_change_this_in_production
+
+JWT_SECRET=your_256_bit_secret_here
 JWT_ACCESS_EXPIRY=900000
 JWT_REFRESH_EXPIRY=604800000
 JWT_PORTAL_EXPIRY=86400000
+```
 
-### Rules
+### Environment Configuration Rules
 
-- .env files are never committed (see .gitignore).
-- Provider credentials (payment gateway, accounting, AI, GST) are stored in a secrets store (Vault, AWS Secrets Manager, or equivalent) and referenced from configuration by key name.
-- Local development uses .env.example with placeholder values.
-- CI injects secrets through the CI platform's secret store, not through repository files.
+1. Never commit `.env` files.
+2. Keep `.env.example` updated with placeholder values only.
+3. Never store production credentials in repository files.
+4. Store provider credentials in a secrets manager such as Vault, AWS Secrets Manager, or an equivalent service.
+5. CI/CD pipelines must inject secrets through the CI platform's secure secret store.
+6. Confirm that the application's configuration explicitly maps environment variables to Spring properties.
 
 ---
 
-## 13. Testing
+## 14. Testing Strategy
 
-### Test stack
+Testing is required for critical business operations, security boundaries, and financial transactions.
 
-| Level | Tools | Focus |
-| --- | --- | --- |
-| Backend unit | JUnit 5, Mockito | Business rules, calculations, validation |
-| Backend integration | Spring Boot Test, Testcontainers, WireMock | Database constraints, transactional stock updates, provider adapters |
-| Frontend | Vitest, React Testing Library | Forms, routes, role-aware UI |
-| E2E | Playwright | Login, receiving, POS sale, payments, portals, reports |
-| Security | Automated + manual | Tenant isolation, RBAC, IDOR, portal scope |
-| Contract | OpenAPI schema validation | API contract parity |
+### Testing Tools
 
-### Run tests
+- **Unit Testing:** JUnit 5 and Mockito — business logic, calculations, and validation.
+- **Integration Testing:** Spring Boot Test, Testcontainers, and WireMock — database behavior, transactions, and provider adapters.
+- **Frontend Testing:** Vitest and React Testing Library — forms, routes, and role-aware UI.
+- **End-to-End Testing:** Playwright — login, receiving, POS sales, payments, portals, and reports.
+- **Security Testing:** Automated and manual checks — tenant isolation, RBAC, IDOR, and portal scope.
+- **Contract Testing:** OpenAPI schema validation — API contract consistency.
 
-mvn clean verify          # All tests
-mvn test                  # Unit tests only
-mvn clean install -DskipTests   # Skip tests (fast build)
+### Run Tests
 
-### Mandatory critical scenarios
+Run all verification checks:
+
+```bash
+mvn clean verify
+```
+
+Run tests:
+
+```bash
+mvn test
+```
+
+Build without running tests:
+
+```bash
+mvn clean install -DskipTests
+```
+
+### Mandatory Test Scenarios
 
 - Product creation followed by stock receiving.
 - Purchase order receiving updates inventory exactly once.
-- Sale creation deducts correct product quantities.
-- Failed transaction rolls back sale and stock changes.
-- Two concurrent cashiers cannot sell the same final unit.
+- Sales transactions deduct the correct product quantities.
+- Failed transactions roll back both sales and stock changes.
+- Concurrent cashiers cannot sell the same final unit.
 - A user from Business A cannot read or modify Business B records.
 - A cashier cannot access owner-only reports or employee administration.
-- Payment webhook with invalid signature is rejected; duplicate webhook is ignored.
-- Supplier and customer portal principals cannot access other suppliers, other customers, or business-member endpoints.
+- Invalid payment webhook signatures are rejected, and duplicate webhook events are ignored.
+- Supplier and customer portal users cannot access other suppliers, other customers, or business-member endpoints.
 - Revoked portal access fails immediately.
-- Subscription billing is idempotent per (business_id, billing_period).
+- Subscription billing is idempotent per business and billing period.
 - GST IRN regeneration attempts are rejected.
-- Currency mismatch between payment and sale is rejected.
-- Accounting export retry does not duplicate journals.
-- AI assistant cannot access another tenant's data or invoke non-allow-listed tools.
+- Currency mismatches between payment and sale are rejected.
+- Accounting export retries do not duplicate journals.
+- AI assistant tools cannot access another tenant's data or invoke non-allow-listed operations.
 
-### Release gates
+### Release Gates
 
-A release cannot proceed if:
+A release must not proceed if:
+
 - Any mandatory critical scenario fails.
 - Cross-tenant access is possible.
 - Portal principals can cross supplier/customer scope or call business-member endpoints.
-- Sale/receipt can partially commit.
-- Concurrent stock operations can oversell.
-- A cashier can access owner-only functions.
-- Payment webhook with invalid signature is accepted or a duplicate event is processed twice.
-- Subscription billing produces duplicate invoices for the same period.
-- GST IRN regeneration succeeds.
-- FX rate history is mutated.
-- Accounting export duplicates journals.
-- AI assistant can access another tenant's data or invoke non-allow-listed tools.
-- Flyway migration fails from clean database.
-- Build/typecheck/lint/test commands fail.
-- A critical/high security defect is unresolved.
+- Sales or receipt operations can partially commit.
+- Concurrent stock operations can cause overselling.
+- Invalid payment webhooks are accepted or duplicate events are processed twice.
+- Subscription billing creates duplicate invoices for the same period.
+- GST IRN regeneration succeeds when it should be rejected.
+- FX rate history can be mutated improperly.
+- Accounting exports duplicate journals.
+- The AI assistant can access another tenant's data or invoke unauthorized tools.
+- Flyway migration fails against a clean database.
+- Required build, lint, typecheck, or test commands fail.
+- A critical or high-severity security defect remains unresolved.
 
 ---
 
-## 14. Git Workflow
+## 15. Git Workflow
 
-### Branch strategy
+StockPilot follows a branch-based workflow to maintain code quality and integration stability.
 
-main          <- production-ready, protected
-  ^
-develop       <- integration branch, all features merge here
-  ^
-feature/*     <- individual features
-bugfix/*      <- bug fixes
-hotfix/*      <- production urgent fixes
+### Branch Strategy
 
-### Rules
+```text
+main                 Production-ready, protected
+ |
+ +-- develop         Integration branch
+      |
+      +-- feature/*  New functionality
+      +-- bugfix/*   Bug fixes
+      +-- hotfix/*   Urgent production fixes
+```
 
-- main pe direct push nahi — PR (Pull Request) se merge.
-- develop pe bhi PR se merge.
-- Feature branches develop se banao aur develop mein merge karo.
-- PR mein 1 reviewer zaroori.
-- CI checks pass hone ke baad hi merge.
+### Development Rules
 
-### Daily sync
+1. Never push directly to `main`; use a Pull Request.
+2. Merge changes into `develop` through Pull Requests.
+3. Create feature branches from `develop`.
+4. Merge completed feature branches back into `develop`.
+5. Require at least one reviewer for Pull Requests.
+6. CI checks must pass before merging.
 
+### Daily Development Synchronization
+
+```bash
 git checkout develop
 git pull origin develop
 git checkout feature/your-branch
 git merge develop
-# resolve conflicts if any
 git push origin feature/your-branch
+```
 
-### Conflict resolution
+### Conflict Resolution
 
+```bash
 git status
-# edit conflicting files
+
+# Resolve conflicts in the affected files.
+
 git add <resolved-file>
 git commit -m "resolve: merge conflict with develop"
 git push origin feature/your-branch
+```
 
-### Commit message conventions
+### Commit Message Convention
 
-- feat: ... — new feature
-- fix: ... — bug fix
-- chore: ... — maintenance
-- docs: ... — documentation
-- refactor: ... — code refactoring
-- test: ... — tests
+Use the following prefixes:
+
+- `feat:` — New feature.
+- `fix:` — Bug fix.
+- `chore:` — Maintenance.
+- `docs:` — Documentation changes.
+- `refactor:` — Code restructuring.
+- `test:` — Test-related changes.
 
 Example:
-feat(product): add product, category, unit modules
 
-- V5 migration: categories, units, products tables
-- Category CRUD (list, get, create, update)
-- Unit CRUD (list, create, update)
-- Product CRUD (list, get, create, update, archive)
-- Product search and barcode lookup
-- RBAC: OWNER/MANAGER create/update, all roles read
+```bash
+git commit -m "feat(product): add product management module"
+```
 
 ---
 
-## 15. Documentation Index
+## 16. Documentation
 
-### Product-level documentation (shared across repos)
+StockPilot maintains shared product documentation to keep frontend and backend implementation aligned.
 
-These documents live in the documentation repository (or frontend repo docs/ folder). They describe the product, requirements, architecture, and cross-cutting rules:
+### Product-Level Documentation
 
-| File | Purpose |
-| --- | --- |
-| StockPilot product README | Product overview, releases, roles, business rules, design system, provider integrations |
-| PROJECT_REQUIREMENTS.md | Functional and non-functional requirements |
-| PRD.md | Product goals, journeys, use cases and acceptance criteria |
-| SCOPE_AND_MILESTONES.md | Release scope, priorities and milestones |
-| USER_STORIES.md | Actor-based stories and acceptance criteria |
-| SYSTEM_ARCHITECTURE.md | System boundaries, layers and transaction flows |
-| TECH_STACK.md | Technology choices, version policy and rationale |
-| DATABASE_SCHEMA.md | Logical entities, relationships, constraints and indexes |
-| API_SPECIFICATION.md | REST contracts, request/response conventions and endpoint catalogue |
-| PROJECT_STRUCTURE.md | Repository and package structure |
-| UI_UX_GUIDELINES.md | Palette, 60-30-10 rule, theme toggle and responsive patterns |
-| SECURITY_GUIDELINES.md | Authentication, authorization, tenant isolation and secure operations |
-| CODING_STANDARDS.md | Frontend/backend conventions and implementation rules |
-| TESTING_STRATEGY.md | Test levels, critical scenarios and release gates |
-| AI_AGENT_INSTRUCTIONS.md | Rules for AI coding agents and completion protocol |
+- `PROJECT_REQUIREMENTS.md` — Functional and non-functional requirements.
+- `PRD.md` — Product goals, user journeys, use cases, and acceptance criteria.
+- `SCOPE_AND_MILESTONES.md` — Release scope, priorities, and milestones.
+- `USER_STORIES.md` — Actor-based stories and acceptance criteria.
+- `SYSTEM_ARCHITECTURE.md` — System boundaries, layers, and transaction flows.
+- `TECH_STACK.md` — Technology choices, version policy, and rationale.
+- `DATABASE_SCHEMA.md` — Logical entities, relationships, constraints, and indexes.
+- `API_SPECIFICATION.md` — REST contracts and endpoint catalogue.
+- `PROJECT_STRUCTURE.md` — Repository and package structure.
+- `UI_UX_GUIDELINES.md` — Design system, themes, and responsive patterns.
+- `SECURITY_GUIDELINES.md` — Authentication, authorization, tenant isolation, and secure operations.
+- `CODING_STANDARDS.md` — Frontend and backend conventions.
+- `TESTING_STRATEGY.md` — Test levels, critical scenarios, and release gates.
+- `AI_AGENT_INSTRUCTIONS.md` — AI coding agent rules and completion protocol.
 
-### Backend-specific documentation (this repo)
+The product-level README contains the overall product overview, releases, roles, business rules, design system, and provider integrations.
 
-| File | Purpose |
-| --- | --- |
-| README.md | This file — backend setup, architecture, modules, API, contribution workflow |
-| API_SPECIFICATION.md (copy or link) | Backend API contract |
-| DATABASE_SCHEMA.md (copy or link) | Backend database schema |
+### Backend-Specific Documentation
 
-**Rule:** Product-level docs are maintained in one place and linked from both repos. Do not duplicate and diverge.
+- `README.md` — Backend setup, architecture, modules, API, and contribution workflow.
+- `API_SPECIFICATION.md` — Backend API contract.
+- `DATABASE_SCHEMA.md` — Backend database schema.
+
+**Documentation rule:** Maintain product-level documents in one source of truth and link to them from both repositories. Avoid duplicate documents that can become inconsistent.
 
 ---
 
-## 16. Contributing
+## 17. Contribution Guidelines
 
-### Before editing
+All contributors should follow a structured development process.
 
-1. Inspect the existing repository and current branch.
-2. Read the relevant documentation and source files.
-3. Identify the exact requirement IDs and user story being implemented.
-4. Identify affected frontend, backend, database, API and tests.
-5. Report assumptions and unresolved decisions.
-6. Propose a small implementation plan.
+### Before Implementation
 
-### During implementation
+1. Inspect the repository and current Git branch.
+2. Read relevant documentation and source files.
+3. Identify the requirement IDs and user stories being implemented.
+4. Identify affected frontend, backend, database, API, and test components.
+5. Record assumptions and unresolved decisions.
+6. Prepare a focused implementation plan.
+
+### During Implementation
 
 1. Make the smallest coherent change.
-2. Reuse existing patterns and components.
+2. Reuse existing architectural patterns and conventions.
 3. Keep domain boundaries intact.
-4. Add/modify migrations when persistence changes.
-5. Update OpenAPI/API docs and frontend types together.
-6. Add tests for normal, invalid, unauthorized and failure paths.
+4. Add or update Flyway migrations when persistence changes.
+5. Update OpenAPI documentation and frontend API types together.
+6. Add tests for normal, invalid, unauthorized, and failure paths.
 7. Do not silently swallow exceptions or return fake success data.
 8. Wrap third-party SDKs behind adapter interfaces.
 
-### After implementation
+### After Implementation
 
 1. Run relevant backend tests.
-2. Run frontend tests, typecheck and lint.
-3. Run migration checks/integration tests where applicable.
-4. Inspect diff for secrets, debug code, dead code and unrelated changes.
-5. Update documentation and report exact commands/results.
-6. List remaining risks or decisions; never claim a check passed if it was not run.
-
-### Definition of Done
-
-A feature is done only when:
-1. Requirement and role permissions are understood.
-2. UI and API contract are implemented.
-3. Validation and business rules exist on the backend.
-4. Tenant scope is enforced.
-5. Database migration/constraints are included if needed.
-6. Loading, empty, error and success states exist.
-7. Unit/integration tests cover normal and failure paths.
-8. Relevant E2E/security tests pass.
-9. Swagger and documentation are updated.
-10. Build, lint/typecheck and tests pass.
-11. No secrets or debug code remain.
-12. The reviewer can reproduce the behavior.
-13. For financial features: idempotency and webhook signature verification are implemented and tested.
-14. For portal features: tenant scoping and tool-call authorization are verified, and no PII is sent to the model beyond the documented minimum.
+2. Run frontend tests, typecheck, and lint where applicable.
+3. Run migration checks and integration tests where applicable.
+4. Review the Git diff for secrets, debug code, dead code, and unrelated changes.
+5. Update documentation.
+6. Report the exact commands executed and their results.
+7. List remaining risks or decisions. Never claim a check passed if it was not run.
 
 ---
 
-## 17. Quick Reference
+## 18. Definition of Done
 
-| What | Where |
-| --- | --- |
-| Backend URL | http://localhost:8080 |
-| Swagger UI | http://localhost:8080/swagger-ui/index.html |
-| OpenAPI JSON | http://localhost:8080/v3/api-docs |
-| Database | stockpilot_db on PostgreSQL |
-| Migrations | src/main/resources/db/migration/ |
-| Config | src/main/resources/application.yml |
-| Env vars | .env (never committed) |
-| Dev seed users | POST /api/v1/dev/seed-users |
-| Dev seed portal users | POST /api/v1/dev/seed-portal-users |
-| Default seed password | password123 |
+A feature is complete only when all applicable requirements are satisfied.
+
+- [ ] Requirements and role permissions are understood.
+- [ ] UI and API contracts are implemented.
+- [ ] Backend validation and business rules are enforced.
+- [ ] Tenant scope is enforced.
+- [ ] Database migrations and constraints are included when required.
+- [ ] Loading, empty, error, and success states are supported where applicable.
+- [ ] Unit and integration tests cover normal and failure paths.
+- [ ] Relevant E2E and security tests pass.
+- [ ] Swagger and supporting documentation are updated.
+- [ ] Required build, lint, typecheck, and test commands pass.
+- [ ] No secrets or debug code remain.
+- [ ] The reviewer can reproduce the behavior.
+- [ ] Financial features implement and test idempotency and webhook signature verification.
+- [ ] Portal features enforce tenant scope and authorization.
+- [ ] AI integrations follow documented data-minimization and tool-authorization rules.
 
 ---
 
-Last updated: 2026-12-17
+## 19. Quick Reference
+
+### Application
+
+- **Application:** StockPilot Backend
+- **Architecture:** Layered Modular Monolith
+- **Language:** Java 17
+- **Framework:** Spring Boot 4.x
+- **Database:** PostgreSQL 15+
+- **Build Tool:** Maven 3.9+
+- **Default Port:** 8080
+
+### Local URLs
+
+- **Backend:** http://localhost:8080
+- **Swagger UI:** http://localhost:8080/swagger-ui/index.html
+- **OpenAPI JSON:** http://localhost:8080/v3/api-docs
+
+### Important Paths
+
+- **Configuration:** `src/main/resources/application.yml`
+- **Environment Template:** `.env.example`
+- **Migrations:** `src/main/resources/db/migration/`
+- **Tests:** `src/test/`
+- **Maven Configuration:** `pom.xml`
+
+### Frequently Used Commands
+
+```bash
+# Build the project
+mvn clean install
+
+# Run the application
+mvn spring-boot:run
+
+# Run tests
+mvn test
+
+# Run complete verification
+mvn clean verify
+
+# Build without running tests
+mvn clean install -DskipTests
+
+# Check Java version
+java -version
+
+# Check Maven version
+mvn -version
+```
+
+---
+
+## Project Information
+
+- **Project:** StockPilot
+- **Repository:** StockPilot Backend
+- **Architecture:** Layered Modular Monolith
+- **Backend:** Java 17 and Spring Boot
+- **Database:** PostgreSQL
+- **API Style:** REST
+- **API Documentation:** OpenAPI / Swagger
+
+---
+
+*StockPilot — Simplifying Retail Operations Through Technology.*
