@@ -4,7 +4,7 @@ spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/stockpilot_db
     username: postgres
-    password: Kishulaksh@0103
+    password: cm<58>ht
   jpa:
     hibernate:
       ddl-auto: update
