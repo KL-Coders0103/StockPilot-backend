@@ -1,10 +1,12 @@
 spring:
   application:
     name: stockpilot-backend
+  config:
+    import: optional:file:.env[.properties]
   datasource:
-    url: jdbc:postgresql://localhost:5432/stockpilot_db
-    username: postgres
-    password: cm<58>ht
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/stockpilot_db}
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:postgres}
   jpa:
     hibernate:
       ddl-auto: update
@@ -21,10 +23,10 @@ server:
 
 app:
   jwt:
-    secret: change-this-to-a-very-long-random-256-bit-secret-key-for-dev-only
-    access-expiry: 900000
-    refresh-expiry: 604800000
-    portal-expiry: 86400000
+    secret: ${JWT_SECRET:change-this-to-a-very-long-random-256-bit-secret-key-for-dev-only}
+    access-expiry: ${JWT_ACCESS_EXPIRY:900000}
+    refresh-expiry: ${JWT_REFRESH_EXPIRY:604800000}
+    portal-expiry: ${JWT_PORTAL_EXPIRY:86400000}
     issuer: stockpilot
     business-audience: stockpilot-business
     portal-audience: stockpilot-portal
