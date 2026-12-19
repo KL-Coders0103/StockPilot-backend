@@ -12,8 +12,6 @@ public record ProductResponse(
     UUID unitId,
     BigDecimal purchasePrice,
     BigDecimal sellingPrice,
-    String currencyCode,
     BigDecimal reorderLevel,
-    String hsnCode,
     String status
 ) {}

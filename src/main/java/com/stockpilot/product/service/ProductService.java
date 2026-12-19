@@ -61,9 +61,7 @@ public class ProductService {
             .barcode(req.barcode())
             .purchasePrice(req.purchasePrice())
             .sellingPrice(req.sellingPrice())
-            .currencyCode(req.currencyCode() != null ? req.currencyCode() : "INR")
             .reorderLevel(req.reorderLevel() != null ? req.reorderLevel() : java.math.BigDecimal.ZERO)
-            .hsnCode(req.hsnCode())
             .status("ACTIVE")
             .createdAt(Instant.now())
             .updatedAt(Instant.now())
@@ -84,7 +82,6 @@ public class ProductService {
         if (req.purchasePrice() != null) p.setPurchasePrice(req.purchasePrice());
         if (req.sellingPrice() != null) p.setSellingPrice(req.sellingPrice());
         if (req.reorderLevel() != null) p.setReorderLevel(req.reorderLevel());
-        if (req.hsnCode() != null) p.setHsnCode(req.hsnCode());
 
         p.setUpdatedAt(Instant.now());
         repo.save(p);
@@ -115,7 +112,7 @@ public class ProductService {
         return new ProductResponse(
             p.getId(), p.getName(), p.getSku(), p.getBarcode(),
             p.getCategoryId(), p.getUnitId(),
-            p.getPurchasePrice(), p.getSellingPrice(), p.getCurrencyCode(),
-            p.getReorderLevel(), p.getHsnCode(), p.getStatus());
+            p.getPurchasePrice(), p.getSellingPrice(),
+            p.getReorderLevel(), p.getStatus());
     }
 }

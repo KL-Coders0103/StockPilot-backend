@@ -6,6 +6,5 @@ CREATE TABLE employee_branches (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE (business_id, member_id, branch_id)
 );
-
 CREATE INDEX idx_emp_branches_member ON employee_branches(member_id);
 CREATE INDEX idx_emp_branches_branch ON employee_branches(branch_id);

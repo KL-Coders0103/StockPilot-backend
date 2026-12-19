@@ -10,6 +10,5 @@ public record UpdateProductRequest(
     UUID unitId,
     BigDecimal purchasePrice,
     BigDecimal sellingPrice,
-    BigDecimal reorderLevel,
-    String hsnCode
+    BigDecimal reorderLevel
 ) {}

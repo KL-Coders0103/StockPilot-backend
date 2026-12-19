@@ -53,22 +53,21 @@ public class JwtService {
     }
     
     public String generatePortalAccessToken(UUID portalUserId, UUID businessId,
-            UUID supplierId, UUID customerId, PrincipalType type) {
-		var builder = Jwts.builder()
-		.subject(portalUserId.toString())
-		.issuer(issuer)
-		.audience().add(portalAudience).and()
-		.claim("businessId", businessId.toString())
-		.claim("type", type.name());
-		
-		if (supplierId != null) builder.claim("supplierId", supplierId.toString());
-		if (customerId != null) builder.claim("customerId", customerId.toString());
-		
-		return builder
-		.issuedAt(new Date())
-		.expiration(new Date(System.currentTimeMillis() + portalExpiry))  // use portal expiry
-		.signWith(key())
-		.compact();
+            UUID supplierId, PrincipalType type) {
+        var builder = Jwts.builder()
+            .subject(portalUserId.toString())
+            .issuer(issuer)
+            .audience().add(portalAudience).and()
+            .claim("businessId", businessId.toString())
+            .claim("type", type.name());
+
+        if (supplierId != null) builder.claim("supplierId", supplierId.toString());
+
+        return builder
+            .issuedAt(new Date())
+            .expiration(new Date(System.currentTimeMillis() + portalExpiry))
+            .signWith(key())
+            .compact();
     }
 
     public Claims parse(String token) {

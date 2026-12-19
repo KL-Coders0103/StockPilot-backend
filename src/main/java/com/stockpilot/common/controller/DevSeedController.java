@@ -4,8 +4,6 @@ import com.stockpilot.common.response.ApiResponse;
 import com.stockpilot.common.security.Role;
 import com.stockpilot.business.entity.BusinessMember;
 import com.stockpilot.business.repository.BusinessMemberRepository;
-import com.stockpilot.customerportal.entity.CustomerPortalUser;
-import com.stockpilot.customerportal.repository.CustomerPortalUserRepository;
 import com.stockpilot.supplierportal.entity.SupplierPortalUser;
 import com.stockpilot.supplierportal.repository.SupplierPortalUserRepository;
 import com.stockpilot.user.entity.User;
@@ -25,7 +23,6 @@ public class DevSeedController {
     private final UserRepository userRepo;
     private final BusinessMemberRepository memberRepo;
     private final SupplierPortalUserRepository supplierPortalRepo;
-    private final CustomerPortalUserRepository customerPortalRepo;
     private final PasswordEncoder passwordEncoder;
 
     @PostMapping("/seed-users")
@@ -77,7 +74,6 @@ public class DevSeedController {
         UUID businessId = UUID.fromString(body.get("businessId"));
         String password = "password123";
 
-        // Supplier portal user
         String supplierEmail = "supplier@test.com";
         UUID supplierId = UUID.randomUUID();
         if (supplierPortalRepo.findByEmail(supplierEmail).isEmpty()) {
@@ -94,26 +90,8 @@ public class DevSeedController {
             supplierPortalRepo.save(spu);
         }
 
-        // Customer portal user
-        String customerEmail = "customer@test.com";
-        UUID customerId = UUID.randomUUID();
-        if (customerPortalRepo.findByEmail(customerEmail).isEmpty()) {
-            CustomerPortalUser cpu = CustomerPortalUser.builder()
-                .id(UUID.randomUUID())
-                .businessId(businessId)
-                .customerId(customerId)
-                .name("Test Customer")
-                .email(customerEmail)
-                .passwordHash(passwordEncoder.encode(password))
-                .status("ACTIVE")
-                .createdAt(Instant.now())
-                .build();
-            customerPortalRepo.save(cpu);
-        }
-
         return ApiResponse.ok("Portal users created", Map.of(
-            "supplier", Map.of("email", supplierEmail, "password", password, "supplierId", supplierId),
-            "customer", Map.of("email", customerEmail, "password", password, "customerId", customerId)
+            "supplier", Map.of("email", supplierEmail, "password", password, "supplierId", supplierId)
         ));
     }
 }

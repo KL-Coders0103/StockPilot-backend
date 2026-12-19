@@ -1,6 +1,5 @@
 package com.stockpilot.common.security;
 
-import com.stockpilot.customerportal.repository.CustomerPortalUserRepository;
 import com.stockpilot.supplierportal.repository.SupplierPortalUserRepository;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
@@ -24,32 +23,28 @@ public class PortalPrincipalAuthFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
     private final SupplierPortalUserRepository supplierRepo;
-    private final CustomerPortalUserRepository customerRepo;
 
     @Override
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
-            throws ServletException, IOException {
+        throws ServletException, IOException {
         String header = req.getHeader("Authorization");
         if (header != null && header.startsWith("Bearer ")) {
             try {
                 Claims c = jwtService.parse(header.substring(7));
                 String type = (String) c.get("type");
-                if (PrincipalType.SUPPLIER_PORTAL.name().equals(type)
-                        || PrincipalType.CUSTOMER_PORTAL.name().equals(type)) {
+                if (PrincipalType.SUPPLIER_PORTAL.name().equals(type)) {
                     UUID portalUserId = UUID.fromString(c.getSubject());
                     UUID businessId = UUID.fromString((String) c.get("businessId"));
-                    PrincipalType pt = PrincipalType.valueOf(type);
                     UUID supplierId = c.get("supplierId") != null ? UUID.fromString((String) c.get("supplierId")) : null;
-                    UUID customerId = c.get("customerId") != null ? UUID.fromString((String) c.get("customerId")) : null;
 
-                    boolean active = (pt == PrincipalType.SUPPLIER_PORTAL)
-                        ? supplierRepo.findById(portalUserId).map(u -> "ACTIVE".equals(u.getStatus())).orElse(false)
-                        : customerRepo.findById(portalUserId).map(u -> "ACTIVE".equals(u.getStatus())).orElse(false);
+                    boolean active = supplierRepo.findById(portalUserId)
+                        .map(u -> "ACTIVE".equals(u.getStatus()))
+                        .orElse(false);
 
                     if (active) {
                         var auth = new UsernamePasswordAuthenticationToken(
-                            portalUserId, null, List.of(new SimpleGrantedAuthority("ROLE_" + pt.name())));
-                        auth.setDetails(new PortalContext(businessId, portalUserId, supplierId, customerId, pt));
+                            portalUserId, null, List.of(new SimpleGrantedAuthority("ROLE_" + PrincipalType.SUPPLIER_PORTAL.name())));
+                        auth.setDetails(new PortalContext(businessId, portalUserId, supplierId, PrincipalType.SUPPLIER_PORTAL));
                         SecurityContextHolder.getContext().setAuthentication(auth);
                     }
                 }

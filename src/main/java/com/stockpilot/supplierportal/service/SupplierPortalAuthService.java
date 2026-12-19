@@ -30,8 +30,8 @@ public class SupplierPortalAuthService {
         }
 
         String access = jwtService.generatePortalAccessToken(
-            user.getId(), user.getBusinessId(), user.getSupplierId(), null,
-            PrincipalType.SUPPLIER_PORTAL);
+        		user.getId(), user.getBusinessId(), user.getSupplierId(),
+        	    PrincipalType.SUPPLIER_PORTAL);
         return new AuthResponse(access, null, user.getId(), user.getBusinessId(),
             "SUPPLIER", PrincipalType.SUPPLIER_PORTAL.name());
     }

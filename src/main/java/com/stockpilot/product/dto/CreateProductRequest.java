@@ -14,7 +14,5 @@ public record CreateProductRequest(
     UUID unitId,
     @NotNull BigDecimal purchasePrice,
     @NotNull BigDecimal sellingPrice,
-    String currencyCode,
-    BigDecimal reorderLevel,
-    String hsnCode
+    BigDecimal reorderLevel
 ) {}

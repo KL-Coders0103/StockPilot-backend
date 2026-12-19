@@ -10,6 +10,5 @@ public class PortalContext {
     private final UUID businessId;
     private final UUID portalUserId;
     private final UUID supplierId;
-    private final UUID customerId;
     private final PrincipalType type;
 }

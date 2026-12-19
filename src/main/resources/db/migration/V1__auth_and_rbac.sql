@@ -28,7 +28,7 @@ CREATE TABLE business_members (
     status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE (business_id, user_id),
-    CHECK (role IN ('SUPER_ADMIN','OWNER','MANAGER','INVENTORY_STAFF','CASHIER'))
+    CHECK (role IN ('OWNER','MANAGER','INVENTORY_STAFF','CASHIER'))
 );
 
 CREATE TABLE refresh_tokens (
@@ -52,20 +52,7 @@ CREATE TABLE supplier_portal_users (
     UNIQUE (business_id, supplier_id, email)
 );
 
-CREATE TABLE customer_portal_users (
-    id UUID PRIMARY KEY,
-    business_id UUID NOT NULL REFERENCES businesses(id),
-    customer_id UUID NOT NULL,
-    name VARCHAR(150) NOT NULL,
-    email VARCHAR(255) NOT NULL,
-    password_hash VARCHAR(255) NOT NULL,
-    status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    UNIQUE (business_id, customer_id, email)
-);
-
 CREATE INDEX idx_bm_user ON business_members(user_id);
 CREATE INDEX idx_bm_business ON business_members(business_id);
 CREATE INDEX idx_rt_user ON refresh_tokens(user_id);
 CREATE INDEX idx_spu_business ON supplier_portal_users(business_id);
-CREATE INDEX idx_cpu_business ON customer_portal_users(business_id);
