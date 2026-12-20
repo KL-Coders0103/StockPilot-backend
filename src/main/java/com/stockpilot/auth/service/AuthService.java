@@ -1,5 +1,6 @@
 package com.stockpilot.auth.service;
 
+import com.stockpilot.audit.annotation.Auditable;
 import com.stockpilot.auth.dto.AuthResponse;
 import com.stockpilot.auth.dto.LoginRequest;
 import com.stockpilot.auth.dto.RegisterOwnerRequest;
@@ -40,6 +41,7 @@ public class AuthService {
     private final JwtService jwtService;
 
     @Transactional
+    @Auditable(entityType = "USER", action = "REGISTER_OWNER")
     public AuthResponse registerOwner(RegisterOwnerRequest req) {
     	if (userRepo.existsByEmail(req.email())) {
     	    throw AppException.conflict("Email already in use");
@@ -117,6 +119,7 @@ public class AuthService {
     }
     
     @Transactional
+    @Auditable(entityType = "USER", action = "FORGOT_PASSWORD")
     public void forgotPassword(String email) {
         userRepo.findByEmail(email).ifPresent(user -> {
             String raw = UUID.randomUUID().toString();
@@ -137,6 +140,7 @@ public class AuthService {
     }
 
     @Transactional
+    @Auditable(entityType = "USER", action = "RESET_PASSWORD")
     public void resetPassword(String rawToken, String newPassword) {
         String hash = sha256(rawToken);
         PasswordResetToken prt = passwordResetRepo.findByTokenHash(hash)
@@ -169,6 +173,7 @@ public class AuthService {
     }
     
     @Transactional
+	@Auditable(entityType = "AUTH_SESSION", action = "REFRESH")
     public AuthResponse refresh(String rawRefreshToken) {
         String hash = sha256(rawRefreshToken);
         RefreshToken rt = refreshRepo.findByTokenHash(hash)
@@ -193,6 +198,7 @@ public class AuthService {
     }
 
     @Transactional
+    @Auditable(entityType = "AUTH_SESSION", action = "LOGOUT")
     public void logout(String rawRefreshToken) {
         String hash = sha256(rawRefreshToken);
         refreshRepo.findByTokenHash(hash).ifPresent(rt -> {

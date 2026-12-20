@@ -1,5 +1,6 @@
 package com.stockpilot.branch.service;
 
+import com.stockpilot.audit.annotation.Auditable;
 import com.stockpilot.branch.dto.*;
 import com.stockpilot.branch.entity.Branch;
 import com.stockpilot.branch.repository.BranchRepository;
@@ -37,6 +38,7 @@ public class BranchService {
     }
 
     @Transactional
+    @Auditable(entityType = "BRANCH", action = "CREATE")
     public BranchResponse create(CreateBranchRequest req) {
         Branch b = Branch.builder()
             .id(UUID.randomUUID())
@@ -54,6 +56,7 @@ public class BranchService {
     }
 
     @Transactional
+    @Auditable(entityType = "BRANCH", action = "UPDATE")
     public BranchResponse update(UUID id, UpdateBranchRequest req) {
         Branch b = repo.findByIdAndBusinessId(id, ctx().getBusinessId())
             .orElseThrow(() -> AppException.notFound("Branch not found"));
@@ -67,6 +70,7 @@ public class BranchService {
     }
 
     @Transactional
+    @Auditable(entityType = "BRANCH", action = "SET_STATUS")
     public BranchResponse setStatus(UUID id, String status) {
         Branch b = repo.findByIdAndBusinessId(id, ctx().getBusinessId())
             .orElseThrow(() -> AppException.notFound("Branch not found"));

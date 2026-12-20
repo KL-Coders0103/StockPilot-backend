@@ -1,5 +1,6 @@
 package com.stockpilot.employee.service;
 
+import com.stockpilot.audit.annotation.Auditable;
 import com.stockpilot.business.entity.BusinessMember;
 import com.stockpilot.business.repository.BusinessMemberRepository;
 import com.stockpilot.common.exception.AppException;
@@ -53,6 +54,7 @@ public class EmployeeService {
     }
 
     @Transactional
+    @Auditable(entityType = "EMPLOYEE", action = "CREATE")
     public EmployeeResponse create(CreateEmployeeRequest req) {
         UUID businessId = ctx().getBusinessId();
         if (userRepo.existsByEmail(req.email())) {
@@ -86,6 +88,7 @@ public class EmployeeService {
     }
 
     @Transactional
+    @Auditable(entityType = "EMPLOYEE", action = "UPDATE")
     public EmployeeResponse update(UUID memberId, UpdateEmployeeRequest req) {
         UUID businessId = ctx().getBusinessId();
         BusinessMember m = memberRepo.findById(memberId)
@@ -107,6 +110,7 @@ public class EmployeeService {
     }
 
     @Transactional
+    @Auditable(entityType = "EMPLOYEE", action = "CHANGE_ROLE")
     public EmployeeResponse changeRole(UUID memberId, Role role) {
         UUID businessId = ctx().getBusinessId();
         BusinessMember m = memberRepo.findById(memberId)
@@ -121,6 +125,7 @@ public class EmployeeService {
     }
 
     @Transactional
+    @Auditable(entityType = "EMPLOYEE", action = "CHANGE_STATUS")
     public EmployeeResponse changeStatus(UUID memberId, String status) {
         UUID businessId = ctx().getBusinessId();
         BusinessMember m = memberRepo.findById(memberId)

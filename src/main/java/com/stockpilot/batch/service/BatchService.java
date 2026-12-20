@@ -1,5 +1,6 @@
 package com.stockpilot.batch.service;
 
+import com.stockpilot.audit.annotation.Auditable;
 import com.stockpilot.batch.dto.*;
 import com.stockpilot.batch.entity.Batch;
 import com.stockpilot.batch.repository.BatchRepository;
@@ -74,6 +75,7 @@ public class BatchService {
     }
 
     @Transactional
+    @Auditable(entityType = "BATCH", action = "CREATE")
     public BatchResponse create(CreateBatchRequest request) {
 
         UUID businessId =
@@ -125,6 +127,7 @@ public class BatchService {
     }
 
     @Transactional
+    @Auditable(entityType = "BATCH", action = "UPDATE")
     public BatchResponse update(
             UUID id,
             UUID branchId,
@@ -180,6 +183,7 @@ public class BatchService {
     }
 
     @Transactional
+    @Auditable(entityType = "BATCH", action = "QUARANTINE")
     public BatchResponse quarantine(
             UUID id, UUID branchId) {
 
@@ -198,6 +202,7 @@ public class BatchService {
     }
 
     @Transactional
+    @Auditable(entityType = "BATCH", action = "ACTIVATE")
     public BatchResponse activate(
             UUID id, UUID branchId) {
 

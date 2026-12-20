@@ -1,5 +1,6 @@
 package com.stockpilot.product.service;
 
+import com.stockpilot.audit.annotation.Auditable;
 import com.stockpilot.common.exception.AppException;
 import com.stockpilot.common.security.TenantContext;
 import com.stockpilot.product.dto.CreateProductRequest;
@@ -40,6 +41,7 @@ public class ProductService {
     }
 
     @Transactional
+    @Auditable(entityType = "PRODUCT", action = "CREATE")
     public ProductResponse create(CreateProductRequest req) {
         UUID businessId = ctx().getBusinessId();
 
@@ -71,6 +73,7 @@ public class ProductService {
     }
 
     @Transactional
+    @Auditable(entityType = "PRODUCT", action = "UPDATE")
     public ProductResponse update(UUID id, UpdateProductRequest req) {
         Product p = repo.findByIdAndBusinessId(id, ctx().getBusinessId())
             .orElseThrow(() -> AppException.notFound("Product not found"));
@@ -89,6 +92,7 @@ public class ProductService {
     }
 
     @Transactional
+    @Auditable(entityType = "PRODUCT", action = "ARCHIVE")
     public void archive(UUID id) {
         Product p = repo.findByIdAndBusinessId(id, ctx().getBusinessId())
             .orElseThrow(() -> AppException.notFound("Product not found"));

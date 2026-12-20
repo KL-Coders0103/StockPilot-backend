@@ -1,5 +1,6 @@
 package com.stockpilot.inventory.service;
 
+import com.stockpilot.audit.annotation.Auditable;
 import com.stockpilot.batch.entity.Batch;
 import com.stockpilot.batch.repository.BatchRepository;
 import com.stockpilot.common.exception.AppException;
@@ -150,6 +151,7 @@ public class InventoryService {
     // STOCK IN
 
     @Transactional
+    @Auditable(entityType = "INVENTORY", action = "STOCK_IN")
     public StockMovementResponse stockIn(
             StockInRequest request) {
 
@@ -189,6 +191,7 @@ public class InventoryService {
     // STOCK OUT USING FEFO
 
     @Transactional
+    @Auditable(entityType = "INVENTORY", action = "STOCK_OUT")
     public List<StockMovementResponse> stockOut(
             StockOutRequest request) {
 
@@ -263,6 +266,7 @@ public class InventoryService {
     // MANUAL STOCK ADJUSTMENT
 
     @Transactional
+    @Auditable(entityType = "INVENTORY", action = "ADJUSTMENT")
     public StockMovementResponse adjust(
             AdjustmentRequest request) {
 

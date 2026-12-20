@@ -1,5 +1,6 @@
 package com.stockpilot.unit.service;
 
+import com.stockpilot.audit.annotation.Auditable;
 import com.stockpilot.common.exception.AppException;
 import com.stockpilot.common.security.TenantContext;
 import com.stockpilot.unit.dto.UnitRequest;
@@ -32,6 +33,7 @@ public class UnitService {
     }
 
     @Transactional
+    @Auditable(entityType = "UNIT", action = "CREATE")
     public UnitResponse create(UnitRequest req) {
         UUID businessId = ctx().getBusinessId();
         if (repo.existsByBusinessIdAndName(businessId, req.name())) {
@@ -51,6 +53,7 @@ public class UnitService {
     }
 
     @Transactional
+    @Auditable(entityType = "UNIT", action = "UPDATE")
     public UnitResponse update(UUID id, UnitRequest req) {
         Unit u = repo.findByIdAndBusinessId(id, ctx().getBusinessId())
             .orElseThrow(() -> AppException.notFound("Unit not found"));

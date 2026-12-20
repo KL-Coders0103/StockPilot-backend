@@ -1,5 +1,6 @@
 package com.stockpilot.category.service;
 
+import com.stockpilot.audit.annotation.Auditable;
 import com.stockpilot.category.dto.CategoryRequest;
 import com.stockpilot.category.dto.CategoryResponse;
 import com.stockpilot.category.entity.Category;
@@ -38,6 +39,7 @@ public class CategoryService {
     }
 
     @Transactional
+    @Auditable(entityType = "CATEGORY", action = "CREATE")
     public CategoryResponse create(CategoryRequest req) {
         UUID businessId = ctx().getBusinessId();
         if (repo.existsByBusinessIdAndName(businessId, req.name())) {
@@ -57,6 +59,7 @@ public class CategoryService {
     }
 
     @Transactional
+    @Auditable(entityType = "CATEGORY", action = "UPDATE")
     public CategoryResponse update(UUID id, CategoryRequest req) {
         Category c = repo.findByIdAndBusinessId(id, ctx().getBusinessId())
             .orElseThrow(() -> AppException.notFound("Category not found"));
