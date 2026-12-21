@@ -39,4 +39,20 @@ public interface BatchRepository
             @Param("branchId") UUID branchId,
             @Param("productId") UUID productId
     );
+    
+    
+    //new added code
+    
+    
+    Optional<Batch>
+    findByBusinessIdAndBranchIdAndProductIdAndBatchNumber(
+
+            UUID businessId,
+
+            UUID branchId,
+
+            UUID productId,
+
+            String batchNumber
+    );
 }
