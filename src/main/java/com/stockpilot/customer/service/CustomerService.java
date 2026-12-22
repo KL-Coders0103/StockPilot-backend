@@ -1,155 +1,216 @@
 package com.stockpilot.customer.service;
 
-import com.stockpilot.customer.dto.*;
-import com.stockpilot.customer.entity.Customer;
-import com.stockpilot.customer.repository.CustomerRepository;
+import com.stockpilot.audit.service.AuditService;
+import com.stockpilot.business.entity.BusinessMember;
+import com.stockpilot.business.repository.BusinessMemberRepository;
 
 import com.stockpilot.common.exception.AppException;
+import com.stockpilot.common.security.Role;
 import com.stockpilot.common.security.TenantContext;
+
+import com.stockpilot.customer.dto.*;
+import com.stockpilot.customer.entity.Customer;
+import com.stockpilot.customer.mapper.CustomerMapper;
+import com.stockpilot.customer.repository.CustomerRepository;
+
+import com.stockpilot.sales.repository.SaleRepository;
+import com.stockpilot.user.repository.UserRepository;
 
 import lombok.RequiredArgsConstructor;
 
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.access.AccessDeniedException;
+import org.springframework.data.domain.*;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
-import java.time.OffsetDateTime;
-import java.util.List;
-import java.util.Locale;
 import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class CustomerService {
 
-    private final CustomerRepository customerRepository;
+    private final CustomerRepository repository;
 
-    private final PasswordEncoder passwordEncoder;
+    private final SaleRepository saleRepository;
 
-    private final JdbcTemplate jdbcTemplate;
+    private final BusinessMemberRepository memberRepository;
 
-    // GET TENANT CONTEXT
+    private final UserRepository userRepository;
 
-    private TenantContext ctx() {
+    private final AuditService auditService;
+
+    // BUSINESS AND ROLE VALIDATION
+
+    private BusinessMember requireMember(boolean write) {
 
         var authentication = SecurityContextHolder
-                .getContext()
-                .getAuthentication();
+                .getContext().getAuthentication();
 
         if (authentication == null
                 || !authentication.isAuthenticated()
                 || !(authentication.getDetails()
-                        instanceof TenantContext context)
-                || context.getBusinessId() == null) {
+                        instanceof TenantContext context)) {
 
-            throw new AccessDeniedException(
-                    "Business authentication required"
-            );
+            throw AppException.unauthorized(
+                    "Business authentication required");
         }
 
-        return context;
-    }
+        BusinessMember member = memberRepository
+                .findByBusinessIdAndUserId(
+                        context.getBusinessId(),
+                        context.getUserId())
+                .orElseThrow(() ->
+                        AppException.forbidden(
+                                "Business membership required"));
 
-    // FIND CUSTOMER
+        boolean activeUser = userRepository
+                .findById(context.getUserId())
+                .map(user ->
+                        "ACTIVE".equals(user.getStatus()))
+                .orElse(false);
+
+        if (!"ACTIVE".equals(member.getStatus())
+                || !activeUser) {
+
+            throw AppException.forbidden(
+                    "Inactive user or membership");
+        }
+
+        Role role = member.getRole();
+
+        if (role == Role.OWNER || role == Role.MANAGER) {
+            return member;
+        }
+
+        if (!write && role == Role.CASHIER) {
+            return member;
+        }
+
+        throw AppException.forbidden(
+                "Customer access denied");
+    }
 
     private Customer findCustomer(
             UUID id, UUID businessId) {
 
-        return customerRepository
+        return repository
                 .findByIdAndBusinessId(id, businessId)
                 .orElseThrow(() ->
                         AppException.notFound(
                                 "Customer not found"));
     }
 
-    private Customer findForUpdate(
-            UUID id, UUID businessId) {
+    private Pageable pagination(int page, int size) {
 
-        return customerRepository
-                .findForUpdate(id, businessId)
-                .orElseThrow(() ->
-                        AppException.notFound(
-                                "Customer not found"));
+        if (page < 0 || size < 1 || size > 100) {
+            throw AppException.badRequest(
+                    "Invalid pagination");
+        }
+
+        return PageRequest.of(
+                page,
+                size,
+                Sort.by(
+                        Sort.Order.desc("createdAt"),
+                        Sort.Order.asc("id")
+                )
+        );
     }
 
-    private String normalizeEmail(String email) {
+    private String normalize(String value) {
 
-        if (email == null || email.isBlank()) {
+        if (value == null || value.isBlank()) {
             return null;
         }
 
-        return email.trim()
-                .toLowerCase(Locale.ROOT);
+        return value.trim();
     }
 
     // CREATE CUSTOMER
 
     @Transactional
     public CustomerResponse create(
-            CustomerRequest request) {
+            CreateCustomerRequest request) {
 
-        UUID businessId = ctx().getBusinessId();
+        BusinessMember member = requireMember(true);
+
+        if (request.name() == null
+                || request.name().isBlank()) {
+
+            throw AppException.badRequest(
+                    "Customer name is required");
+        }
 
         Instant now = Instant.now();
 
         Customer customer = Customer.builder()
-
                 .id(UUID.randomUUID())
-
-                .businessId(businessId)
-
+                .businessId(member.getBusinessId())
                 .name(request.name().trim())
-
-                .phone(request.phone())
-
-                .email(normalizeEmail(request.email()))
-
-                .address(request.address())
-
-                .portalEnabled(false)
-
+                .phone(normalize(request.phone()))
+                .email(normalize(request.email()))
+                .address(normalize(request.address()))
                 .status("ACTIVE")
-
                 .createdAt(now)
-
                 .updatedAt(now)
-
                 .build();
 
-        return CustomerResponse.from(
-                customerRepository.save(customer)
+        repository.save(customer);
+
+        auditService.record(
+                member.getBusinessId(),
+                member.getUserId(),
+                "CUSTOMER",
+                customer.getId(),
+                "CREATE",
+                null,
+                "status=ACTIVE"
         );
+
+        return CustomerMapper.toResponse(customer);
     }
 
-    // GET ALL CUSTOMERS
+    // LIST AND SEARCH CUSTOMERS
 
     @Transactional(readOnly = true)
-    public List<CustomerResponse> list() {
+    public Page<CustomerResponse> list(
+            String search,
+            int page,
+            int size) {
 
-        UUID businessId = ctx().getBusinessId();
+        BusinessMember member = requireMember(false);
 
-        return customerRepository
-                .findByBusinessIdOrderByCreatedAtDesc(
-                        businessId)
-                .stream()
-                .map(CustomerResponse::from)
-                .toList();
+        Pageable pageable = pagination(page, size);
+
+        if (search == null || search.isBlank()) {
+
+            return repository
+                    .findByBusinessId(
+                            member.getBusinessId(),
+                            pageable)
+                    .map(CustomerMapper::toResponse);
+        }
+
+        return repository
+                .search(
+                        member.getBusinessId(),
+                        search.trim(),
+                        pageable)
+                .map(CustomerMapper::toResponse);
     }
 
-    // GET CUSTOMER BY ID
+    // GET CUSTOMER DETAILS
 
     @Transactional(readOnly = true)
     public CustomerResponse get(UUID id) {
 
-        return CustomerResponse.from(
-                findCustomer(id, ctx().getBusinessId())
-        );
+        BusinessMember member = requireMember(false);
+
+        Customer customer = findCustomer(
+                id, member.getBusinessId());
+
+        return CustomerMapper.toResponse(customer);
     }
 
     // UPDATE CUSTOMER
@@ -159,38 +220,33 @@ public class CustomerService {
             UUID id,
             UpdateCustomerRequest request) {
 
-        UUID businessId = ctx().getBusinessId();
+        BusinessMember member = requireMember(true);
 
-        Customer customer =
-                findForUpdate(id, businessId);
+        Customer customer = findCustomer(
+                id, member.getBusinessId());
+
+        String previousStatus = customer.getStatus();
 
         if (request.name() != null) {
 
             if (request.name().isBlank()) {
-
                 throw AppException.badRequest(
-                        "Customer name cannot be blank"
-                );
+                        "Customer name cannot be blank");
             }
 
             customer.setName(request.name().trim());
         }
 
         if (request.phone() != null) {
-
-            customer.setPhone(request.phone());
+            customer.setPhone(normalize(request.phone()));
         }
 
         if (request.email() != null) {
-
-            customer.setEmail(
-                    normalizeEmail(request.email())
-            );
+            customer.setEmail(normalize(request.email()));
         }
 
         if (request.address() != null) {
-
-            customer.setAddress(request.address());
+            customer.setAddress(normalize(request.address()));
         }
 
         if (request.status() != null) {
@@ -199,269 +255,51 @@ public class CustomerService {
                     && !"INACTIVE".equals(request.status())) {
 
                 throw AppException.badRequest(
-                        "Invalid customer status"
-                );
+                        "Invalid customer status");
             }
 
             customer.setStatus(request.status());
-
-            if ("INACTIVE".equals(request.status())) {
-
-                disablePortal(customer);
-            }
         }
 
         customer.setUpdatedAt(Instant.now());
 
-        return CustomerResponse.from(
-                customerRepository.save(customer)
+        repository.save(customer);
+
+        auditService.record(
+                member.getBusinessId(),
+                member.getUserId(),
+                "CUSTOMER",
+                customer.getId(),
+                "UPDATE",
+                "status=" + previousStatus,
+                "status=" + customer.getStatus()
         );
+
+        return CustomerMapper.toResponse(customer);
     }
 
-    // SEARCH CUSTOMERS
+    // CUSTOMER-WISE PURCHASE HISTORY
 
     @Transactional(readOnly = true)
-    public List<CustomerResponse> search(
-            String keyword) {
-
-        UUID businessId = ctx().getBusinessId();
-
-        if (keyword == null || keyword.isBlank()) {
-
-            return list();
-        }
-
-        return customerRepository
-                .search(businessId, keyword.trim())
-                .stream()
-                .map(CustomerResponse::from)
-                .toList();
-    }
-
-    // CUSTOMER SALES HISTORY
-
-    @Transactional(readOnly = true)
-    public List<CustomerSaleResponse> sales(UUID id) {
-
-        TenantContext context = ctx();
-
-        UUID businessId = context.getBusinessId();
-
-        findCustomer(id, businessId);
-
-        boolean owner =
-                "OWNER".equals(context.getRole().name());
-
-        return jdbcTemplate.query("""
-                SELECT
-                    s.id,
-                    s.branch_id,
-                    s.invoice_number,
-                    s.subtotal,
-                    s.discount,
-                    s.tax,
-                    s.total,
-                    s.status,
-                    s.created_at
-
-                FROM sales s
-
-                WHERE s.business_id = ?
-                AND s.customer_id = ?
-
-                AND (
-                    ? = TRUE
-
-                    OR EXISTS (
-                        SELECT 1
-
-                        FROM employee_branches eb
-
-                        JOIN business_members bm
-                            ON bm.id = eb.member_id
-                            AND bm.business_id = eb.business_id
-
-                        WHERE eb.business_id = s.business_id
-                        AND eb.branch_id = s.branch_id
-                        AND bm.user_id = ?
-                        AND bm.status = 'ACTIVE'
-                    )
-                )
-
-                ORDER BY s.created_at DESC
-                """,
-
-                (rs, rowNum) -> new CustomerSaleResponse(
-
-                        rs.getObject("id", UUID.class),
-
-                        rs.getObject("branch_id", UUID.class),
-
-                        rs.getString("invoice_number"),
-
-                        rs.getBigDecimal("subtotal"),
-
-                        rs.getBigDecimal("discount"),
-
-                        rs.getBigDecimal("tax"),
-
-                        rs.getBigDecimal("total"),
-
-                        rs.getString("status"),
-
-                        rs.getObject(
-                                "created_at",
-                                OffsetDateTime.class)
-                ),
-
-                businessId,
-
-                id,
-
-                owner,
-
-                context.getUserId()
-        );
-    }
-
-    // PROVISION CUSTOMER PORTAL ACCOUNT
-
-    @Transactional
-    public CustomerResponse inviteToPortal(
-            UUID id,
-            CustomerPortalInviteRequest request) {
-
-        UUID businessId = ctx().getBusinessId();
-
-        Customer customer =
-                findForUpdate(id, businessId);
-
-        if (!"ACTIVE".equals(customer.getStatus())) {
-
-            throw AppException.badRequest(
-                    "Inactive customer cannot access portal"
-            );
-        }
-
-        if (customer.isPortalEnabled()) {
-
-            throw AppException.conflict(
-                    "Customer portal is already enabled"
-            );
-        }
-
-        String email = normalizeEmail(request.email());
-
-        if (email == null) {
-
-            throw AppException.badRequest(
-                    "Portal email is required"
-            );
-        }
-
-        if (request.password()
-                .getBytes(StandardCharsets.UTF_8).length > 72) {
-
-            throw AppException.badRequest(
-                    "Password exceeds supported length"
-            );
-        }
-
-        String passwordHash =
-                passwordEncoder.encode(request.password());
-
-        try {
-
-            jdbcTemplate.update("""
-                    INSERT INTO customer_portal_users (
-                        id,
-                        business_id,
-                        customer_id,
-                        name,
-                        email,
-                        password_hash,
-                        status
-                    )
-
-                    VALUES (?, ?, ?, ?, ?, ?, 'ACTIVE')
-
-                    ON CONFLICT (business_id, customer_id)
-
-                    DO UPDATE SET
-                        name = EXCLUDED.name,
-                        email = EXCLUDED.email,
-                        password_hash = EXCLUDED.password_hash,
-                        status = 'ACTIVE'
-                    """,
-
-                    UUID.randomUUID(),
-
-                    businessId,
-
-                    customer.getId(),
-
-                    customer.getName(),
-
-                    email,
-
-                    passwordHash
-            );
-
-        } catch (DataIntegrityViolationException exception) {
-
-            throw AppException.conflict(
-                    "Portal account could not be created; "
-                    + "check whether the email is already used"
-            );
-        }
-
-        customer.setPortalEnabled(true);
-
-        customer.setUpdatedAt(Instant.now());
-
-        return CustomerResponse.from(
-                customerRepository.save(customer)
-        );
-    }
-
-    // DISABLE CUSTOMER PORTAL
-
-    private void disablePortal(Customer customer) {
-
-        jdbcTemplate.update("""
-                UPDATE customer_portal_users
-
-                SET status = 'INACTIVE'
-
-                WHERE business_id = ?
-
-                AND customer_id = ?
-                """,
-
-                customer.getBusinessId(),
-
-                customer.getId()
-        );
-
-        customer.setPortalEnabled(false);
-    }
-
-    // REVOKE CUSTOMER PORTAL ACCESS
-
-    @Transactional
-    public CustomerResponse revokePortal(UUID id) {
-
-        UUID businessId = ctx().getBusinessId();
-
-        Customer customer =
-                findForUpdate(id, businessId);
-
-        disablePortal(customer);
-
-        customer.setUpdatedAt(Instant.now());
-
-        return CustomerResponse.from(
-                customerRepository.save(customer)
-        );
+    public Page<CustomerSaleResponse> sales(
+            UUID customerId,
+            int page,
+            int size) {
+
+        BusinessMember member = requireMember(false);
+
+        findCustomer(
+                customerId,
+                member.getBusinessId());
+
+        return saleRepository.findCustomerHistory(
+                member.getBusinessId(),
+                customerId,
+                member.getId(),
+                member.getUserId(),
+                member.getRole() == Role.OWNER,
+                member.getRole() == Role.CASHIER,
+                pagination(page, size)
+        ).map(CustomerMapper::toSaleResponse);
     }
 }

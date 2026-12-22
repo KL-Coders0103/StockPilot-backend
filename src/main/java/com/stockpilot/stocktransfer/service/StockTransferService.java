@@ -1,6 +1,7 @@
 package com.stockpilot.stocktransfer.service;
 
 import com.stockpilot.common.exception.AppException;
+import com.stockpilot.audit.annotation.Auditable;
 import com.stockpilot.common.security.TenantContext;
 
 import com.stockpilot.inventory.service.InventoryAccess;
@@ -31,6 +32,10 @@ public class StockTransferService {
     private final InventoryAccess access;
 
     @Transactional
+    @Auditable(
+    	    entityType = "STOCK_TRANSFER",
+    	    action = "CREATE"
+    	)
     public TransferResponse create(
             CreateTransferRequest request) {
 
@@ -75,10 +80,11 @@ public class StockTransferService {
                         "Duplicate source batch");
             }
         }
-
+        UUID transferId = UUID.randomUUID();
         StockTransfer transfer = StockTransfer.builder()
 
-                .id(UUID.randomUUID())
+        		.id(transferId)
+        		.transferNumber("ST-" + transferId)
 
                 .businessId(context.getBusinessId())
 
@@ -229,43 +235,33 @@ public class StockTransferService {
 
             List<StockTransferItem> items) {
 
-        return new TransferResponse(
+    	return new TransferResponse(
 
-                transfer.getId(),
+    	        transfer.getId(),
 
-                transfer.getSourceBranchId(),
+    	        transfer.getTransferNumber(),
 
-                transfer.getDestinationBranchId(),
+    	        transfer.getSourceBranchId(),
+    	        transfer.getDestinationBranchId(),
+    	        transfer.getStatus(),
+    	        transfer.getNotes(),
+    	        transfer.getCreatedBy(),
+    	        transfer.getCreatedAt(),
 
-                transfer.getStatus(),
+    	        items.stream()
+    	            .map(item ->
+    	                new TransferResponse.TransferItemResponse(
 
-                transfer.getNotes(),
+    	                    item.getProductId(),
+    	                    item.getSourceBatchId(),
+    	                    item.getDestinationBatchId(),
+    	                    item.getQuantity(),
+    	                    item.getUnitCost(),
+    	                    item.getOutgoingMovementId(),
+    	                    item.getIncomingMovementId()
 
-                transfer.getCreatedBy(),
-
-                transfer.getCreatedAt(),
-
-                items.stream()
-
-                .map(item ->
-                        new TransferResponse.TransferItemResponse(
-
-                                item.getProductId(),
-
-                                item.getSourceBatchId(),
-
-                                item.getDestinationBatchId(),
-
-                                item.getQuantity(),
-
-                                item.getUnitCost(),
-
-                                item.getOutgoingMovementId(),
-
-                                item.getIncomingMovementId()
-                        ))
-
-                .toList()
-        );
+    	                ))
+    	            .toList()
+    	);
     }
 }

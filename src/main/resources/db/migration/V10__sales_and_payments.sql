@@ -3,7 +3,7 @@ CREATE TABLE sales (
     business_id UUID NOT NULL REFERENCES businesses(id),
     branch_id UUID NOT NULL REFERENCES branches(id),
     invoice_number VARCHAR(50) NOT NULL,
-    customer_id UUID REFERENCES customers(id),
+customer_id UUID,
     customer_name VARCHAR(150),                 
     customer_phone VARCHAR(20),                 
     subtotal NUMERIC(12,2) NOT NULL DEFAULT 0,

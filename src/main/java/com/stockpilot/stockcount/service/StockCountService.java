@@ -1,6 +1,7 @@
 package com.stockpilot.stockcount.service;
 
 import com.stockpilot.batch.entity.Batch;
+import com.stockpilot.audit.annotation.Auditable;
 import com.stockpilot.batch.repository.BatchRepository;
 
 import com.stockpilot.common.exception.AppException;
@@ -118,6 +119,7 @@ public class StockCountService {
     // CREATE STOCK COUNT
 
     @Transactional
+    @Auditable(entityType = "STOCK_COUNT", action = "CREATE")
     public StockCountResponse create(
             CreateCountRequest request) {
 
@@ -132,10 +134,11 @@ public class StockCountService {
             throw AppException.badRequest(
                     "Duplicate batch IDs are not allowed");
         }
-
+        UUID countId = UUID.randomUUID();
         StockCount count = StockCount.builder()
 
-                .id(UUID.randomUUID())
+        		.id(countId)
+        		.countNumber("SC-" + countId)
 
                 .businessId(context.getBusinessId())
 
@@ -234,6 +237,7 @@ public class StockCountService {
     // SUBMIT PHYSICAL STOCK COUNT
 
     @Transactional
+    @Auditable(entityType = "STOCK_COUNT", action = "SUBMIT")
     public StockCountResponse submit(
 
             UUID id,
@@ -357,6 +361,7 @@ public class StockCountService {
     // RECONCILE STOCK
 
     @Transactional
+    @Auditable(entityType = "STOCK_COUNT", action = "RECONCILE")
     public StockCountResponse reconcile(
 
             UUID id,
@@ -441,6 +446,7 @@ public class StockCountService {
     // CANCEL STOCK COUNT
 
     @Transactional
+    @Auditable(entityType = "STOCK_COUNT", action = "CANCEL")
     public StockCountResponse cancel(
 
             UUID id,
@@ -476,29 +482,22 @@ public class StockCountService {
 
             List<StockCountItem> items) {
 
-        return new StockCountResponse(
+    	return new StockCountResponse(
 
-                count.getId(),
+    	        count.getId(),
+    	        count.getCountNumber(),
+    	        count.getBranchId(),
+    	        count.getStatus(),
+    	        count.getNotes(),
+    	        count.getCreatedBy(),
+    	        count.getReconciledBy(),
+    	        count.getCreatedAt(),
+    	        count.getSubmittedAt(),
+    	        count.getReconciledAt(),
 
-                count.getBranchId(),
-
-                count.getStatus(),
-
-                count.getNotes(),
-
-                count.getCreatedBy(),
-
-                count.getReconciledBy(),
-
-                count.getCreatedAt(),
-
-                count.getSubmittedAt(),
-
-                count.getReconciledAt(),
-
-                items.stream()
-                        .map(DiscrepancyResponse::from)
-                        .toList()
-        );
+    	        items.stream()
+    	                .map(DiscrepancyResponse::from)
+    	                .toList()
+    	);
     }
 }

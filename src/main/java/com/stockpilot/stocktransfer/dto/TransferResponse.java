@@ -8,19 +8,13 @@ import java.util.UUID;
 public record TransferResponse(
 
         UUID id,
-
+        String transferNumber,
         UUID sourceBranchId,
-
         UUID destinationBranchId,
-
         String status,
-
         String notes,
-
         UUID createdBy,
-
         Instant createdAt,
-
         List<TransferItemResponse> items
 
 ) {
@@ -28,17 +22,11 @@ public record TransferResponse(
     public record TransferItemResponse(
 
             UUID productId,
-
             UUID sourceBatchId,
-
             UUID destinationBatchId,
-
             BigDecimal quantity,
-
             BigDecimal unitCost,
-
             UUID outgoingMovementId,
-
             UUID incomingMovementId
 
     ) {}

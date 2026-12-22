@@ -8,18 +8,13 @@ import java.util.UUID;
 public record DiscrepancyResponse(
 
         UUID itemId,
-
         UUID productId,
-
         UUID batchId,
-
         BigDecimal systemQuantity,
-
         BigDecimal countedQuantity,
-
         BigDecimal discrepancy,
-
-        BigDecimal adjustmentCost
+        BigDecimal adjustmentCost,
+        String discrepancyStatus
 
 ) {
 
@@ -28,27 +23,30 @@ public record DiscrepancyResponse(
 
         BigDecimal difference = null;
 
+        String status = "PENDING";
+
         if (item.getCountedQuantity() != null) {
 
             difference = item.getCountedQuantity()
                     .subtract(item.getSystemQuantity());
+
+            status = difference.signum() == 0
+                    ? "MATCHED"
+                    : difference.signum() > 0
+                        ? "EXCESS"
+                        : "SHORTAGE";
         }
 
         return new DiscrepancyResponse(
 
                 item.getId(),
-
                 item.getProductId(),
-
                 item.getBatchId(),
-
                 item.getSystemQuantity(),
-
                 item.getCountedQuantity(),
-
                 difference,
-
-                item.getAdjustmentCost()
+                item.getAdjustmentCost(),
+                status
         );
     }
 }

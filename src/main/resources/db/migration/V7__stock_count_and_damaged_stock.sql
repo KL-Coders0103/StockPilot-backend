@@ -122,3 +122,24 @@ CREATE INDEX idx_damaged_stock_business_branch
 
 CREATE INDEX idx_damaged_stock_product
     ON damaged_stock(business_id, product_id);
+    
+    ALTER TABLE stock_counts
+    ADD COLUMN count_number VARCHAR(50);
+
+UPDATE stock_counts
+SET count_number = 'SC-' || id::text;
+
+ALTER TABLE stock_counts
+    ALTER COLUMN count_number SET NOT NULL;
+
+ALTER TABLE stock_counts
+    ADD CONSTRAINT uq_stock_count_number
+    UNIQUE (business_id, branch_id, count_number);
+
+CREATE INDEX idx_stock_count_branch_status_date
+    ON stock_counts(
+        business_id,
+        branch_id,
+        status,
+        created_at
+    );

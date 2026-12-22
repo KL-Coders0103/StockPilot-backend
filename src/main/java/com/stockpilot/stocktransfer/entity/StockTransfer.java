@@ -39,4 +39,11 @@ public class StockTransfer {
 
     @Column(name = "created_at")
     private Instant createdAt;
+    
+    @Column(
+    	    name = "transfer_number",
+    	    nullable = false,
+    	    length = 50
+    	)
+    	private String transferNumber;
 }

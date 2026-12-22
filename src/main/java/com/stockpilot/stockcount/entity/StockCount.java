@@ -42,4 +42,11 @@ public class StockCount {
 
     @Column(name = "reconciled_at")
     private Instant reconciledAt;
+    
+    @Column(
+    	    name = "count_number",
+    	    nullable = false,
+    	    length = 50
+    	)
+    	private String countNumber;
 }

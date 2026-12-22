@@ -136,3 +136,31 @@ CREATE INDEX idx_transfers_destination
 
 CREATE INDEX idx_transfer_items_transfer
     ON stock_transfer_items(transfer_id);
+ALTER TABLE stock_transfers
+    ADD COLUMN transfer_number VARCHAR(50);
+
+UPDATE stock_transfers
+SET transfer_number = 'ST-' || id::text;
+
+ALTER TABLE stock_transfers
+    ALTER COLUMN transfer_number SET NOT NULL;
+
+ALTER TABLE stock_transfers
+    ADD CONSTRAINT uq_stock_transfer_number
+    UNIQUE (business_id, transfer_number);
+
+CREATE INDEX idx_transfer_source_status_date
+    ON stock_transfers(
+        business_id,
+        source_branch_id,
+        status,
+        created_at
+    );
+
+CREATE INDEX idx_transfer_destination_status_date
+    ON stock_transfers(
+        business_id,
+        destination_branch_id,
+        status,
+        created_at
+    ); 

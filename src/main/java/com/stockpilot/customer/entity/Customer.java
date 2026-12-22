@@ -33,9 +33,6 @@ public class Customer {
     @Column(columnDefinition = "TEXT")
     private String address;
 
-    @Column(name = "portal_enabled", nullable = false)
-    private boolean portalEnabled;
-
     @Column(nullable = false, length = 20)
     private String status;
 

@@ -1,6 +1,7 @@
 package com.stockpilot.expense.service;
 
 import com.stockpilot.common.exception.AppException;
+import com.stockpilot.audit.annotation.Auditable;
 import com.stockpilot.common.security.TenantContext;
 
 import com.stockpilot.inventory.service.InventoryAccess;
@@ -57,6 +58,10 @@ public class ExpenseService {
     // CREATE EXPENSE
 
     @Transactional
+    @Auditable(
+    	    entityType = "EXPENSE",
+    	    action = "CREATE"
+    	)
     public ExpenseResponse create(
             ExpenseRequest request) {
 
@@ -163,6 +168,10 @@ public class ExpenseService {
     // UPDATE EXPENSE
 
     @Transactional
+    @Auditable(
+    	    entityType = "EXPENSE",
+    	    action = "UPDATE"
+    	)
     public ExpenseResponse update(
 
             UUID id,
@@ -217,6 +226,10 @@ public class ExpenseService {
     // SOFT DELETE EXPENSE
 
     @Transactional
+    @Auditable(
+    	    entityType = "EXPENSE",
+    	    action = "ARCHIVE"
+    	)
     public ExpenseResponse delete(
 
             UUID id,

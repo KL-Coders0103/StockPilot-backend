@@ -2,9 +2,9 @@ package com.stockpilot.customer.dto;
 
 import jakarta.validation.constraints.*;
 
-public record CustomerRequest(
+public record CreateCustomerRequest(
 
-        @NotBlank(message = "Customer name is required")
+        @NotBlank
         @Size(max = 150)
         String name,
 
