@@ -31,7 +31,7 @@ public class BusinessMemberAuthFilter extends OncePerRequestFilter {
         String header = req.getHeader("Authorization");
         if (header != null && header.startsWith("Bearer ")) {
             try {
-                Claims c = jwtService.parse(header.substring(7));
+                Claims c = jwtService.parseBusinessToken(header.substring(7));
                 if (PrincipalType.BUSINESS_MEMBER.name().equals(c.get("type"))) {
                     UUID userId = UUID.fromString(c.getSubject());
                     UUID businessId = UUID.fromString((String) c.get("businessId"));

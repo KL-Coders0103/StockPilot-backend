@@ -30,7 +30,7 @@ public class PortalPrincipalAuthFilter extends OncePerRequestFilter {
         String header = req.getHeader("Authorization");
         if (header != null && header.startsWith("Bearer ")) {
             try {
-                Claims c = jwtService.parse(header.substring(7));
+                Claims c = jwtService.parsePortalToken(header.substring(7));
                 String type = (String) c.get("type");
                 if (PrincipalType.SUPPLIER_PORTAL.name().equals(type)) {
                     UUID portalUserId = UUID.fromString(c.getSubject());

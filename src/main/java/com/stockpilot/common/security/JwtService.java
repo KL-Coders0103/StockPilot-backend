@@ -33,7 +33,7 @@ public class JwtService {
     private long portalExpiry;
 
     private SecretKey key() {
-        return Keys.hmacShaKeyFor(secret.getBytes());
+        return Keys.hmacShaKeyFor(secret.getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
     public String generateBusinessAccessToken(UUID userId, UUID businessId, Role role) {
@@ -70,10 +70,21 @@ public class JwtService {
             .compact();
     }
 
-    public Claims parse(String token) {
+    public Claims parseBusinessToken(String token) {
         return Jwts.parser()
             .verifyWith(key())
             .requireIssuer(issuer)
+            .requireAudience(businessAudience)
+            .build()
+            .parseSignedClaims(token)
+            .getPayload();
+    }
+
+    public Claims parsePortalToken(String token) {
+        return Jwts.parser()
+            .verifyWith(key())
+            .requireIssuer(issuer)
+            .requireAudience(portalAudience)
             .build()
             .parseSignedClaims(token)
             .getPayload();

@@ -1,35 +1,46 @@
 spring:
   application:
     name: stockpilot-backend
+
   config:
     import: optional:file:.env[.properties]
+
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/stockpilot_db}
     username: ${DB_USER:postgres}
     password: ${DB_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+
   jpa:
     hibernate:
       ddl-auto: none
     open-in-view: false
-    show-sql: true
+    show-sql: false
+
   flyway:
     enabled: true
     locations: classpath:db/migration
+    validate-on-migrate: true
+    clean-disabled: true
+
   jackson:
     default-property-inclusion: non_null
 
 server:
-  port: 8080
+  port: ${PORT:8080}
 
 app:
   jwt:
-    secret: ${JWT_SECRET:change-this-to-a-very-long-random-256-bit-secret-key-for-dev-only}
+    secret: ${JWT_SECRET}
     access-expiry: ${JWT_ACCESS_EXPIRY:900000}
     refresh-expiry: ${JWT_REFRESH_EXPIRY:604800000}
     portal-expiry: ${JWT_PORTAL_EXPIRY:86400000}
     issuer: stockpilot
     business-audience: stockpilot-business
     portal-audience: stockpilot-portal
+
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000}
 
 cloudinary:
   cloud-name: ${CLOUDINARY_CLOUD_NAME:}

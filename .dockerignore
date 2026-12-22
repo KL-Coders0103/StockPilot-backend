@@ -1,0 +1,11 @@
+.git
+.gitignore
+.env
+.env.*
+target/
+.idea/
+.settings/
+.classpath
+.project
+*.log
+README.md
