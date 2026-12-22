@@ -333,4 +333,15 @@ public class PurchaseService {
                 i.getQuantity(), i.getUnitCost())).toList()
         );
     }
+    
+    public SupplierInvoice getSupplierInvoice(UUID poId, UUID invoiceId) {
+        UUID businessId = ctx().getBusinessId();
+
+        PurchaseOrder po = poRepo.findByIdAndBusinessId(poId, businessId)
+            .orElseThrow(() -> AppException.notFound("Purchase order not found"));
+
+        return siRepo.findById(invoiceId)
+            .filter(inv -> inv.getPurchaseOrderId().equals(poId))
+            .orElseThrow(() -> AppException.notFound("Supplier invoice not found"));
+    }
 }

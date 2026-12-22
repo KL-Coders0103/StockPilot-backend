@@ -12,4 +12,5 @@ public interface PurchaseOrderRepository extends JpaRepository<PurchaseOrder, UU
     Optional<PurchaseOrder> findByIdAndBusinessId(UUID id, UUID businessId);
     boolean existsByBusinessIdAndOrderNumber(UUID businessId, String orderNumber);
     Page<PurchaseOrder> findByBusinessIdAndStatus(UUID businessId, String status, Pageable pageable);
+    Page<PurchaseOrder> findByBusinessIdAndSupplierId(UUID businessId, UUID supplierId, Pageable pageable);
 }

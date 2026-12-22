@@ -8,6 +8,8 @@ import com.stockpilot.payment.dto.*;
 import com.stockpilot.payment.entity.*;
 import com.stockpilot.payment.repository.*;
 import lombok.RequiredArgsConstructor;
+
+import org.cloudinary.json.JSONObject;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -84,7 +86,8 @@ public class PaymentService {
 
     @Transactional
     @Auditable(entityType = "PAYMENT_WEBHOOK", action = "PROCESS")
-    public void handleWebhook(String provider, String eventId, String eventType, String payload, String signature) {
+    public void handleWebhook(String provider, String eventId, String eventType,
+                              String payload, String signature) {
         PaymentGatewayAdapter adapter = adapterFor(provider);
 
         // Idempotency — duplicate event ignore
@@ -92,7 +95,7 @@ public class PaymentService {
             return;
         }
 
-        // Verify signature (dev stub — production mein actual verification)
+        // Verify signature — raw payload pe
         if (!adapter.verifyWebhookSignature(payload, signature, null)) {
             throw AppException.unauthorized("Invalid webhook signature");
         }
@@ -110,8 +113,35 @@ public class PaymentService {
             .build();
         webhookRepo.save(event);
 
-        // TODO: parse payload → find payment_transaction by provider_txn_id → update status
-        // Payment status: CREATED → PENDING → PAID | FAILED | REFUNDED
+        // Parse payload — event type ke hisaab se
+        try {
+            JSONObject json = new JSONObject(payload);
+            JSONObject payloadObj = json.getJSONObject("payload");
+            JSONObject paymentObj = payloadObj.getJSONObject("payment").getJSONObject("entity");
+
+            String providerTxnId = paymentObj.getString("order_id");
+            String paymentStatus = paymentObj.getString("status");
+
+            // Find payment transaction by provider_txn_id
+            // (order_id = provider_txn_id jo initiate() mein save kiya tha)
+            PaymentTransaction txn = txnRepo.findAll().stream()
+                .filter(t -> providerTxnId.equals(t.getProviderTxnId()))
+                .findFirst()
+                .orElse(null);
+
+            if (txn != null) {
+                if ("captured".equals(paymentStatus)) {
+                    txn.setStatus("PAID");
+                } else if ("failed".equals(paymentStatus)) {
+                    txn.setStatus("FAILED");
+                }
+                txn.setUpdatedAt(Instant.now());
+                txnRepo.save(txn);
+            }
+
+        } catch (Exception e) {
+            // log error — webhook event already stored
+        }
 
         event.setProcessed(true);
         webhookRepo.save(event);

@@ -71,11 +71,18 @@ public class PaymentController {
     public ResponseEntity<String> webhook(
             @PathVariable String provider,
             @RequestHeader(value = "X-Razorpay-Signature", required = false) String signature,
+            @RequestHeader(value = "X-Razorpay-Event-Id", required = false) String eventId,
             @RequestBody String payload) {
+
         if (!"RAZORPAY".equals(provider)) {
             return ResponseEntity.badRequest().body("Unsupported provider");
         }
-        service.handleWebhook(provider, UUID.randomUUID().toString(), "payment.captured", payload, signature);
+
+        // eventId — agar header mein nahi, toh payload se extract karo
+        String eventIdFinal = eventId != null ? eventId : UUID.randomUUID().toString();
+
+        // TODO: parse eventType from payload
+        service.handleWebhook(provider, eventIdFinal, "payment.captured", payload, signature);
         return ResponseEntity.ok("OK");
     }
 

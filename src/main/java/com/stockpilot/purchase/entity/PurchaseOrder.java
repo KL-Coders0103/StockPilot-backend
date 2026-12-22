@@ -19,6 +19,8 @@ public class PurchaseOrder {
  @Column(name = "order_date") private LocalDate orderDate;
  @Column(name = "expected_delivery") private LocalDate expectedDelivery;
  private String notes;
+ @Column(name = "acknowledged_at") private Instant acknowledgedAt;
+ @Column(name = "acknowledged_by") private UUID acknowledgedBy;
  @Column(name = "created_by") private UUID createdBy;
  @Column(name = "created_at") private Instant createdAt;
  @Column(name = "updated_at") private Instant updatedAt;

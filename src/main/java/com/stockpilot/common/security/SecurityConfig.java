@@ -42,7 +42,8 @@ public class SecurityConfig {
                     "/v3/api-docs/**",
                     "/v3/api-docs/swagger-config",
                     "/webjars/**",
-                    "/actuator/health"
+                    "/actuator/health",
+                    "/api/v1/payments/webhooks/**"
                 ).permitAll()
                 .requestMatchers("/api/v1/supplier-portal/**").hasRole("SUPPLIER_PORTAL")
                 .anyRequest().authenticated()

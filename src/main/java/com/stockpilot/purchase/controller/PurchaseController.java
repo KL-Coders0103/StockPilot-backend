@@ -1,5 +1,6 @@
 package com.stockpilot.purchase.controller;
 
+import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
@@ -7,7 +8,10 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+
+import com.stockpilot.common.exception.AppException;
 import com.stockpilot.common.response.ApiResponse;
+import com.stockpilot.common.storage.CloudinaryStorageService;
 import com.stockpilot.purchase.dto.*;
 import com.stockpilot.purchase.entity.GoodsReceipt;
 import com.stockpilot.purchase.entity.SupplierInvoice;
@@ -21,6 +25,7 @@ import lombok.RequiredArgsConstructor;
 public class PurchaseController {
 
     private final PurchaseService service;
+    private final CloudinaryStorageService cloudinaryStorageService;
 
     // Purchase Orders
     @GetMapping("/purchase-orders")
@@ -89,5 +94,23 @@ public class PurchaseController {
     @PreAuthorize("hasAnyRole('OWNER','MANAGER')")
     public ApiResponse<PurchaseReturnResponse> submitReturn(@PathVariable UUID id) {
         return ApiResponse.ok("Return submitted", service.submitReturn(id));
+    }
+    
+    @GetMapping("/purchase-orders/{id}/supplier-invoices/{invoiceId}/download")
+    @PreAuthorize("hasAnyRole('OWNER','MANAGER')")
+    public ApiResponse<Map<String, String>> downloadSupplierInvoice(
+            @PathVariable UUID id,
+            @PathVariable UUID invoiceId) {
+
+        SupplierInvoice invoice = service.getSupplierInvoice(id, invoiceId);
+        if (invoice.getDocumentRef() == null) {
+            throw AppException.notFound("Invoice document not found");
+        }
+
+        String url = cloudinaryStorageService.generateDownloadUrl(invoice.getDocumentRef());
+        return ApiResponse.ok(Map.of(
+            "downloadUrl", url,
+            "expiresInMinutes", "15"
+        ));
     }
 }

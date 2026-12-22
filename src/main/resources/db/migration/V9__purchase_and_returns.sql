@@ -8,6 +8,8 @@ CREATE TABLE purchase_orders (
     order_date DATE,
     expected_delivery DATE,
     notes TEXT,
+    acknowledged_at TIMESTAMPTZ,                    
+    acknowledged_by UUID REFERENCES users(id),     
     created_by UUID NOT NULL REFERENCES users(id),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -100,6 +102,16 @@ CREATE TABLE purchase_return_items (
     CHECK (quantity > 0)
 );
 
+CREATE TABLE delivery_updates (
+    id UUID PRIMARY KEY,
+    business_id UUID NOT NULL REFERENCES businesses(id),
+    purchase_order_id UUID NOT NULL REFERENCES purchase_orders(id),
+    supplier_portal_user_id UUID NOT NULL REFERENCES supplier_portal_users(id),
+    message TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_du_po ON delivery_updates(purchase_order_id);
 CREATE INDEX idx_po_business ON purchase_orders(business_id);
 CREATE INDEX idx_po_supplier ON purchase_orders(supplier_id);
 CREATE INDEX idx_po_status ON purchase_orders(business_id, status);
