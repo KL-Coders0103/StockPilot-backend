@@ -18,7 +18,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
+import com.stockpilot.customer.entity.Customer;
+import com.stockpilot.customer.repository.CustomerRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -33,6 +34,7 @@ public class SalesService {
     private final PaymentRepository paymentRepo;
     private final InventoryRepository inventoryRepository;
     private final InventoryService inventoryService;
+    private final CustomerRepository customerRepository;
 
     private TenantContext ctx() {
         return (TenantContext) SecurityContextHolder.getContext()
@@ -62,6 +64,24 @@ public class SalesService {
     @Auditable(entityType = "SALE", action = "CREATE")
     public SaleResponse create(CreateSaleRequest req) {
         UUID businessId = ctx().getBusinessId();
+        Customer customer = null;
+
+        if (req.customerId() != null) {
+
+            customer = customerRepository
+                    .findByIdAndBusinessId(
+                            req.customerId(),
+                            businessId)
+                    .orElseThrow(() ->
+                            AppException.notFound(
+                                    "Customer not found"));
+
+            if (!"ACTIVE".equals(customer.getStatus())) {
+
+                throw AppException.conflict(
+                        "Customer is inactive");
+            }
+        }
         String invoiceNumber = generateInvoiceNumber(businessId);
 
         BigDecimal subtotal = req.items().stream()
@@ -78,8 +98,16 @@ public class SalesService {
             .branchId(req.branchId())
             .invoiceNumber(invoiceNumber)
             .customerId(req.customerId())
-            .customerName(req.customerName())
-            .customerPhone(req.customerPhone())
+            .customerName(
+                    customer != null
+                            ? customer.getName()
+                            : req.customerName()
+            )
+            .customerPhone(
+                    customer != null
+                            ? customer.getPhone()
+                            : req.customerPhone()
+            )
             .subtotal(subtotal)
             .discount(discount)
             .tax(tax)

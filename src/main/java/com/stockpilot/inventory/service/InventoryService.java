@@ -21,6 +21,9 @@ import java.math.RoundingMode;
 import java.time.*;
 import java.util.*;
 
+import java.util.Objects;
+import java.time.ZoneOffset;
+
 @Service
 @RequiredArgsConstructor
 public class InventoryService {
@@ -40,6 +43,10 @@ public class InventoryService {
                         batchId, businessId, branchId)
                 .orElseThrow(() ->
                         AppException.notFound("Batch not found"));
+        
+        //new add to inventory service class
+        
+        
     }
 
     private BigDecimal sellable(
@@ -464,4 +471,249 @@ public class InventoryService {
                 .map(InventoryResponse::inventoryValue)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
+    
+    
+    // new added method 
+    
+    
+    @Transactional
+    public StockMovementResponse recordDamage(
+
+            UUID requestId,
+
+            UUID branchId,
+
+            UUID batchId,
+
+            BigDecimal quantity,
+
+            String reason) {
+
+        validateQuantity(quantity);
+
+        TenantContext context =
+                access.require(branchId, true, false);
+
+        access.claimRequest(
+
+                context.getBusinessId(),
+
+                branchId,
+
+                requestId
+        );
+
+        Batch batch = findBatch(
+
+                batchId,
+
+                branchId,
+
+                context.getBusinessId()
+        );
+
+        BigDecimal available = batch.getQuantity()
+                .subtract(batch.getReservedQuantity());
+
+        if (available.compareTo(quantity) < 0) {
+
+            throw AppException.conflict(
+                    "Insufficient unreserved stock");
+        }
+
+        return recordMovement(
+
+                context,
+
+                batch,
+
+                "ADJUSTMENT",
+
+                quantity.negate(),
+
+                batch.getUnitCost(),
+
+                reason
+        );
+    }
+    
+    public record TransferMovements(
+
+            UUID productId,
+
+            UUID destinationBatchId,
+
+            BigDecimal unitCost,
+
+            UUID outgoingMovementId,
+
+            UUID incomingMovementId
+
+    ) {}
+
+    @Transactional
+    public TransferMovements transferBatch(
+
+            UUID sourceBranchId,
+
+            UUID destinationBranchId,
+
+            UUID sourceBatchId,
+
+            BigDecimal quantity,
+
+            UUID transferId) {
+
+        validateQuantity(quantity);
+
+        if (sourceBranchId.equals(destinationBranchId)) {
+
+            throw AppException.badRequest(
+                    "Source and destination branches must differ");
+        }
+
+        // Acquire both branch locks in a consistent order.
+
+        UUID first = sourceBranchId.compareTo(
+                destinationBranchId) < 0
+                ? sourceBranchId : destinationBranchId;
+
+        UUID second = first.equals(sourceBranchId)
+                ? destinationBranchId : sourceBranchId;
+
+        TenantContext context =
+                access.require(first, true, true);
+
+        access.require(second, true, true);
+
+        Batch source = findBatch(
+
+                sourceBatchId,
+
+                sourceBranchId,
+
+                context.getBusinessId()
+        );
+
+        if (sellable(source, LocalDate.now(ZoneOffset.UTC))
+                .compareTo(quantity) < 0) {
+
+            throw AppException.conflict(
+                    "Insufficient transferable stock");
+        }
+
+        Batch destination = batchRepository
+
+                .findByBusinessIdAndBranchIdAndProductIdAndBatchNumber(
+
+                        context.getBusinessId(),
+
+                        destinationBranchId,
+
+                        source.getProductId(),
+
+                        source.getBatchNumber()
+                )
+
+                .orElseGet(() -> {
+
+                    Instant now = Instant.now();
+
+                    return batchRepository.saveAndFlush(
+
+                            Batch.builder()
+
+                            .id(UUID.randomUUID())
+
+                            .businessId(context.getBusinessId())
+
+                            .branchId(destinationBranchId)
+
+                            .productId(source.getProductId())
+
+                            .batchNumber(source.getBatchNumber())
+
+                            .manufacturingDate(
+                                    source.getManufacturingDate())
+
+                            .expiryDate(source.getExpiryDate())
+
+                            .quantity(BigDecimal.ZERO)
+
+                            .reservedQuantity(BigDecimal.ZERO)
+
+                            .unitCost(BigDecimal.ZERO)
+
+                            .status("ACTIVE")
+
+                            .createdAt(now)
+
+                            .updatedAt(now)
+
+                            .build()
+                    );
+                });
+
+        if (!"ACTIVE".equals(destination.getStatus())
+
+                || !Objects.equals(
+                        destination.getManufacturingDate(),
+                        source.getManufacturingDate())
+
+                || !Objects.equals(
+                        destination.getExpiryDate(),
+                        source.getExpiryDate())) {
+
+            throw AppException.conflict(
+                    "Destination batch metadata or status conflicts");
+        }
+
+        BigDecimal cost = source.getUnitCost();
+
+        StockMovementResponse outgoing = recordMovement(
+
+                context,
+
+                source,
+
+                "STOCK_OUT",
+
+                quantity.negate(),
+
+                cost,
+
+                "Stock transfer OUT: " + transferId
+        );
+
+        updateAverageCost(destination, quantity, cost);
+
+        StockMovementResponse incoming = recordMovement(
+
+                context,
+
+                destination,
+
+                "STOCK_IN",
+
+                quantity,
+
+                cost,
+
+                "Stock transfer IN: " + transferId
+        );
+
+        return new TransferMovements(
+
+                source.getProductId(),
+
+                destination.getId(),
+
+                cost,
+
+                outgoing.id(),
+
+                incoming.id()
+        );
+    }
+    
 }
