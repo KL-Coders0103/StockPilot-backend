@@ -16,6 +16,7 @@ import com.stockpilot.common.exception.AppException;
 import com.stockpilot.common.security.JwtService;
 import com.stockpilot.common.security.PrincipalType;
 import com.stockpilot.common.security.Role;
+import com.stockpilot.common.service.EmailService;
 import com.stockpilot.user.entity.User;
 import com.stockpilot.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -39,6 +40,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final PasswordResetTokenRepository passwordResetRepo;
     private final JwtService jwtService;
+    private final EmailService emailService;
 
     @Transactional
     @Auditable(entityType = "USER", action = "REGISTER_OWNER")
@@ -132,9 +134,8 @@ public class AuthService {
                 .createdAt(Instant.now())
                 .build();
             passwordResetRepo.save(prt);
-            // TODO: send email with reset link containing raw token
-            // For now, log it (dev only)
-            System.out.println("PASSWORD RESET TOKEN for " + email + ": " + raw);
+            // Email bhejo
+            emailService.sendPasswordReset(email, raw);
         });
         // Always return success (don't reveal if email exists)
     }

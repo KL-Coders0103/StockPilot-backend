@@ -11,8 +11,10 @@ import com.stockpilot.purchase.repository.PurchaseOrderRepository;
 import com.stockpilot.purchase.repository.SupplierInvoiceRepository;
 import com.stockpilot.supplierportal.dto.*;
 import com.stockpilot.supplierportal.entity.DeliveryUpdate;
+import com.stockpilot.supplierportal.entity.SupplierNotification;
 import com.stockpilot.supplierportal.entity.SupplierPortalUser;
 import com.stockpilot.supplierportal.repository.DeliveryUpdateRepository;
+import com.stockpilot.supplierportal.repository.SupplierNotificationRepository;
 import com.stockpilot.supplierportal.repository.SupplierPortalUserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -36,6 +38,7 @@ public class SupplierPortalService {
     private final PurchaseOrderItemRepository poiRepo;
     private final SupplierInvoiceRepository invoiceRepo;
     private final DeliveryUpdateRepository deliveryUpdateRepo;
+    private final SupplierNotificationRepository supplierNotificationRepo;
 
     private PortalContext ctx() {
         return (PortalContext) SecurityContextHolder.getContext()
@@ -214,5 +217,38 @@ public class SupplierPortalService {
                 i.getOrderedQuantity(), i.getReceivedQuantity(),
                 i.getUnitPrice())).toList()
         );
+    }
+    
+ // ===== Notifications =====
+
+    public Page<SupplierNotificationResponse> listNotifications(Pageable pageable) {
+        PortalContext ctx = ctx();
+        return supplierNotificationRepo
+            .findByBusinessIdAndSupplierPortalUserIdOrderByCreatedAtDesc(
+                ctx.getBusinessId(), ctx.getPortalUserId(), pageable)
+            .map(n -> new SupplierNotificationResponse(
+                n.getId(), n.getPurchaseOrderId(), n.getType(),
+                n.getTitle(), n.getMessage(), n.isRead(), n.getCreatedAt()));
+    }
+
+    public long unreadNotificationCount() {
+        PortalContext ctx = ctx();
+        return supplierNotificationRepo
+            .countByBusinessIdAndSupplierPortalUserIdAndReadFalse(
+                ctx.getBusinessId(), ctx.getPortalUserId());
+    }
+
+    @Transactional
+    public void markNotificationRead(UUID id) {
+        PortalContext ctx = ctx();
+        SupplierNotification n = supplierNotificationRepo
+            .findByIdAndBusinessIdAndSupplierPortalUserId(
+                id, ctx.getBusinessId(), ctx.getPortalUserId())
+            .orElseThrow(() -> AppException.notFound("Notification not found"));
+        if (!n.isRead()) {
+            n.setRead(true);
+            n.setReadAt(Instant.now());
+            supplierNotificationRepo.save(n);
+        }
     }
 }

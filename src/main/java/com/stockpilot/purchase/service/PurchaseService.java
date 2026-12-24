@@ -10,6 +10,11 @@ import com.stockpilot.inventory.service.InventoryService;
 import com.stockpilot.purchase.dto.*;
 import com.stockpilot.purchase.entity.*;
 import com.stockpilot.purchase.repository.*;
+import com.stockpilot.supplierportal.entity.SupplierNotification;
+import com.stockpilot.supplierportal.entity.SupplierPortalUser;
+import com.stockpilot.supplierportal.repository.SupplierNotificationRepository;
+import com.stockpilot.supplierportal.repository.SupplierPortalUserRepository;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -35,11 +40,34 @@ public class PurchaseService {
     private final PurchaseReturnItemRepository priRepo;
     private final InventoryService inventoryService;
     private final BatchRepository batchRepository;
+    private final SupplierNotificationRepository supplierNotificationRepo;
+    private final SupplierPortalUserRepository supplierPortalUserRepo;
 
     private TenantContext ctx() {
         return (TenantContext) SecurityContextHolder.getContext()
             .getAuthentication().getDetails();
     }
+    
+    private void notifySupplierPortalUsers(PurchaseOrder po) {
+        List<SupplierPortalUser> portalUsers = supplierPortalUserRepo
+            .findByBusinessIdAndSupplierId(ctx().getBusinessId(), po.getSupplierId());
+
+        for (SupplierPortalUser user : portalUsers) {
+            SupplierNotification notification = SupplierNotification.builder()
+                .id(UUID.randomUUID())
+                .businessId(ctx().getBusinessId())
+                .supplierPortalUserId(user.getId())
+                .purchaseOrderId(po.getId())
+                .type("PURCHASE_ORDER_ASSIGNED")
+                .title("New Purchase Order: " + po.getOrderNumber())
+                .message("You have been assigned a new purchase order: " + po.getOrderNumber())
+                .read(false)
+                .createdAt(Instant.now())
+                .build();
+            supplierNotificationRepo.save(notification);
+        }
+    }
+
 
     // ===== Purchase Order =====
 
@@ -102,6 +130,7 @@ public class PurchaseService {
         po.setStatus("SUBMITTED");
         po.setUpdatedAt(Instant.now());
         poRepo.save(po);
+        notifySupplierPortalUsers(po);
         return toPoResponse(po);
     }
 

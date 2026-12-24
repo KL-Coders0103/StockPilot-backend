@@ -19,6 +19,7 @@ import com.stockpilot.common.storage.CloudinaryStorageService;
 import com.stockpilot.purchase.entity.SupplierInvoice;
 import com.stockpilot.supplierportal.dto.AcknowledgeRequest;
 import com.stockpilot.supplierportal.dto.DeliveryUpdateRequest;
+import com.stockpilot.supplierportal.dto.SupplierNotificationResponse;
 import com.stockpilot.supplierportal.dto.SupplierProfileResponse;
 import com.stockpilot.supplierportal.dto.SupplierPurchaseOrderResponse;
 import com.stockpilot.supplierportal.dto.UpdateProfileRequest;
@@ -131,11 +132,22 @@ public class SupplierPortalController {
         return ApiResponse.ok(service.listInvoices(id));
     }
 
-    // ===== Notifications =====
+ // ===== Notifications =====
 
     @GetMapping("/notifications")
-    public ApiResponse<List<Object>> listNotifications() {
-        // TODO: Supplier notifications — notification module (Dev 1) se integrate karna hoga
-        return ApiResponse.ok(List.of());
+    public ApiResponse<Page<SupplierNotificationResponse>> listNotifications(
+            @PageableDefault(size = 20) Pageable pageable) {
+        return ApiResponse.ok(service.listNotifications(pageable));
+    }
+
+    @GetMapping("/notifications/unread-count")
+    public ApiResponse<Long> unreadNotificationCount() {
+        return ApiResponse.ok(service.unreadNotificationCount());
+    }
+
+    @PatchMapping("/notifications/{id}/read")
+    public ApiResponse<Void> markNotificationRead(@PathVariable UUID id) {
+        service.markNotificationRead(id);
+        return ApiResponse.ok("Notification marked as read", null);
     }
 }
