@@ -26,17 +26,10 @@ spring:
   jackson:
     default-property-inclusion: non_null
   
-  mail:
-    host: smtp.gmail.com
-    port: 587
-    username: ${MAIL_USERNAME:}
-    password: ${MAIL_PASSWORD:}
-    properties:
-      mail:
-        smtp:
-          auth: true
-          starttls:
-            enable: true
+  resend:
+    api-key: ${RESEND_API_KEY:}
+    from-address: ${RESEND_FROM_ADDRESS:noreply@yourdomain.com}
+    from-name: ${RESEND_FROM_NAME:StockPilot}
 
 server:
   port: ${PORT:8080}
