@@ -26,21 +26,6 @@ spring:
   jackson:
     default-property-inclusion: non_null
 
-  mail:
-    host: smtp.gmail.com
-    port: 587
-    username: ${MAIL_USERNAME:}
-    password: ${MAIL_PASSWORD:}
-    properties:
-      mail:
-        smtp:
-          auth: true
-          starttls:
-            enable: true
-            connectiontimeout: 5000
-            timeout: 8000
-            writetimeout: 8000
-
 server:
   port: ${PORT:8080}
 
@@ -69,3 +54,7 @@ razorpay:
   key-secret: ${RAZORPAY_KEY_SECRET:}
   webhook-secret: ${RAZORPAY_WEBHOOK_SECRET:}
   currency: INR
+  
+sendliberty:
+  api-key: ${SL_API_KEY}
+  from: ${SL_FROM}
